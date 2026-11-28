@@ -9,24 +9,25 @@ import { A, CR, GD, INK, L, MO, S, ST, Sheet, T, TC, V, bayer, h2, m16, shadePx,
  * lit bevel on its left and top, so all floor variants mix freely. `layout` picks the slab pattern.
  */
 function slab(x: number, y: number, layout: number, seed: number) {
-  // slab rectangles [x0, y0, x1, y1] inside the tile (inclusive), grout at x1 / y1
+  // square flagstones [x0, y0, x1, y1] (inclusive) with grout on x1 / y1. Soft bevels only, so a
+  // floor reads as flat paving and never as the coursed blocks of a wall face.
   const L0: number[][][] = [
-    [[0, 0, 7, 7], [8, 0, 15, 7], [0, 8, 15, 15]],
+    [[0, 0, 7, 7], [8, 0, 15, 7], [0, 8, 7, 15], [8, 8, 15, 15]],
     [[0, 0, 15, 15]],
-    [[0, 0, 9, 9], [10, 0, 15, 9], [0, 10, 5, 15], [6, 10, 15, 15]],
-    [[0, 0, 15, 5], [0, 6, 7, 15], [8, 6, 15, 15]],
+    [[0, 0, 9, 9], [10, 0, 15, 9], [0, 10, 9, 15], [10, 10, 15, 15]],
+    [[0, 0, 7, 15], [8, 0, 15, 7], [8, 8, 15, 15]],
   ];
   const rects = L0[layout % L0.length];
   for (let i = 0; i < rects.length; i++) {
     const [x0, y0, x1, y1] = rects[i];
     if (x < x0 || x > x1 || y < y0 || y > y1) continue;
     if (x === x1 || y === y1) return V[0];
-    if (x === x0 && y === y0) return ST[3];
-    if (x === x0 || y === y0) return (x === x0 && y === y1 - 1) || (y === y0 && x === x1 - 1) ? ST[1] : ST[2];
-    if (x === x1 - 1 || y === y1 - 1) return ST[0];
+    if (x === x0 || y === y0) return ST[2];
     const n = h2(x, y, seed + i * 7);
-    if (n < 0.05) return ST[0];
-    if (n > 0.96) return ST[2];
+    // alternate stones are a shade more worn (a few dark pits), which reads as a paved floor
+    const worn = (Math.floor(x0 / 8) + Math.floor(y0 / 8) + layout) % 2 === 1;
+    if (n < (worn ? 0.12 : 0.04)) return ST[0];
+    if (n > 0.97) return ST[2];
     return ST[1];
   }
   return ST[1];

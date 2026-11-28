@@ -59,7 +59,7 @@ function grassImg(v: number): Img {
     img.set(11, 12, F[2]);
   }
   if (v === 2) {
-    patch(img, 7, 7, 5.5, 4.5, F[2], 4);
+    patch(img, 6, 6, 4, 3, MO[2], 4);
     for (const [x, y] of [[4, 6], [10, 10], [12, 4], [6, 12]]) tuft(img, x, y, false);
     for (let k = 0; k < 3; k++) img.set(2 + Math.floor(r() * 12), 2 + Math.floor(r() * 12), F[4]);
   }
@@ -600,10 +600,17 @@ export function rockChunks(pts: [number, number][], sy: number) {
     return out;
   };
 }
-const faceChunks = rockChunks([[3, 2], [11.5, 3.5], [7, 9], [15, 10.5], [2.5, 14.5]], 1.35);
+// The face variants share the chunks that straddle the tile edges (points on the edges) and differ
+// only inside, so cliff_face, cliff_face2 and cliff_face3 (and the base variants) mix freely.
+const EDGE_PTS: [number, number][] = [[0, 0], [8, 0], [0, 8]];
+const faceChunks = [
+  [[4.5, 4.5], [11, 5], [6, 11.5], [11.5, 11]],
+  [[6, 5], [11.5, 7.5], [5, 10.5], [9.5, 12]],
+  [[8, 5.5], [4.5, 9], [12, 10], [8, 12]],
+].map((p) => rockChunks([...EDGE_PTS, ...(p as [number, number][])], 1.35));
 /** The cliff face: stacked, bevelled rock chunks in warm leather-brown, periodic every 16 px. */
-export function facePx(x: number, y: number) {
-  const [k, id] = faceChunks(x, y);
+export function facePx(x: number, y: number, v = 0) {
+  const [k, id] = faceChunks[v](x, y);
   if (k === 2) {
     if (h2(x, y, 41) < 0.06) return L[1];
     if (id % 3 === 0) return h2(x, y, 42) < 0.5 ? E[2] : L[2];
@@ -613,7 +620,7 @@ export function facePx(x: number, y: number) {
   return L[k];
 }
 /** The whole 3×5 cliff block (48×80): a 3×3 plateau top whose front row is the lip, then 2 face rows. */
-function cliffBlock(): Img {
+function cliffBlock(v = 0): Img {
   const img = new Img(48, 80);
   const lipY = (x: number) => 41 + (h2(x, 0, 51) < 0.35 ? 1 : 0);
   for (let y = 0; y < 80; y++)
@@ -632,7 +639,7 @@ function cliffBlock(): Img {
         const fy = y - ly;
         if (fy < hang) c = fy === 0 ? F[2] : F[1];
         else {
-          c = facePx(x, y);
+          c = facePx(x, y, v);
           const under = y - ly - hang;
           if (under < 2) c = L[0];
           else if (under < 4) c = darker(c, 1);
@@ -840,6 +847,12 @@ function build() {
   put('stairs', 3, 7, stairsImg('mid'));
   put('stairs_bottom', 3, 8, stairsImg('bottom'));
   put('cliff_face_ivy', 4, 7, cliffFaceIvy());
+  for (const v of [1, 2]) {
+    const b = cliffBlock(v);
+    const cut = (y0: number) => tile((x, y) => b.get(16 + x, y0 + y));
+    put(`cliff_face${v + 1}`, 4 + v, 7, cut(48));
+    put(`cliff_base${v + 1}`, 4 + v, 8, cut(64));
+  }
   put('cave', 4, 8, caveImg());
   S9.block(5, 4, treeImg('round'), [['tree_tl', 'tree_tr'], ['tree_bl', 'tree_br']]);
   S9.block(7, 4, treeImg('pine'), [['pine_tl', 'pine_tr'], ['pine_bl', 'pine_br']]);
@@ -854,4 +867,4 @@ function build() {
 
 export const overworldSheet = once(build);
 export const OVERWORLD_NOTES =
-  'Top-down terrain. Path and water are corner terrains (path2 and path3 are extra fills for the path\'s centre): in a TileSet terrain set use mode "Match Corners", grass = terrain 0, and paint each tile\'s corner peering bits from its name (the 3×3 island, 2×2 hole and two diagonals). Plain water animates over 3 frames in a row (water, water_f2, water_f3; about 3 fps). Cliffs are a 3×5 block: plateau top whose front row carries the bright rim and grass overhang, a face row that stacks for taller cliffs, and a base row with the contact shadow. Stairs (stairs_top, stairs, stairs_bottom) replace one column of lip, face and base. Trees (2×2) and other props have transparent backgrounds for a decor layer; their foot is at the bottom centre.';
+  'Top-down terrain. Path and water are corner terrains (path2 and path3 are extra fills for the path\'s centre): in a TileSet terrain set use mode "Match Corners", grass = terrain 0, and paint each tile\'s corner peering bits from its name (the 3×3 island, 2×2 hole and two diagonals). Plain water animates over 3 frames in a row (water, water_f2, water_f3; about 3 fps). Cliffs are a 3×5 block: plateau top whose front row carries the bright rim and grass overhang, a face row that stacks for taller cliffs, and a base row with the contact shadow (cliff_face2/3 and cliff_base2/3 are interchangeable middle pieces that break up repetition). Stairs (stairs_top, stairs, stairs_bottom) replace one column of lip, face and base. Trees (2×2) and other props have transparent backgrounds for a decor layer; their foot is at the bottom centre.';

@@ -178,11 +178,10 @@ function paintElderFace(img: Img, f: FaceSpec, e: Expr) {
       if (e === 'worried') dy = t > 0.55 ? -1 : t < 0.2 ? 1 : 0;
       if (e === 'surprised') dy = -1 - (t > 0.2 && t < 0.8 ? 1 : 0);
       img.set(x + i, y + dy, R5.ash[1]);
-      img.set(x + i, y + dy - 1, R5.ash[2]);
     }
   };
-  brow(nx - 1, ny - 3, 5, 1);
-  brow(fx, fy - 3, 3, -1);
+  brow(nx - 1, ny - 2, 5, 1);
+  brow(fx, fy - 2, 3, -1);
   // eyes
   const hood = (x: number, y: number, w: number, outer: -1 | 1) => {
     // the heavy upper lid: a fold of skin above the lash line, overhanging the outer corner
@@ -260,9 +259,8 @@ function paintElderFace(img: Img, f: FaceSpec, e: Expr) {
   };
   for (const [dx, dy, c] of M[e]) img.set(mx + dx, my + dy, c);
   // a little sag at the jaw: jowl strokes below the mouth corners
-  put(mx - 3, my + 2, line1);
-  put(mx + 3, my + 2, line1);
   put(mx - 4, my + 1, line1);
+  put(mx - 3, my + 2, line1);
 }
 
 // ===================================================================================== Elder Maren
@@ -288,7 +286,7 @@ function elderBase(): { back: Img; body: Img; neck: Img; head: Img; front: Img; 
   const body = layer(dress, shawl);
   // the gold brooch where the shawl crosses
   for (const [x, y, c] of [[24, 42, G[3]], [25, 42, G[2]], [24, 43, G[2]], [25, 43, G[1]], [24, 41, G[4]]] as [number, number, number][]) body.set(x, y, c);
-  const hd = head();
+  const hd = head(true);
   // hair: swept back from the face under the brim, a lock framing the near cheek
   const front = layer(
     shape(polyM([[15.5, 14], [33, 14], [33.5, 18], [29, 17.4], [24, 18.6], [19.5, 18], [17.5, 22], [17, 29], [15.4, 27], [15, 19]]), A, { base: 3, hi: 0.3 }),
@@ -377,7 +375,7 @@ export function portrait(who: 'elder' | 'merchant', e: Expr): Img {
   blit(o, rampOut(b.front), 0, 0);
   blit(o, b.hat, 0, 0);
   // surprise: a little sweat drop / shine
-  if (e === 'worried') for (const [x, y, c] of [[35, 19, R5.water[4]], [35, 20, R5.water[3]], [34, 21, R5.water[3]], [35, 21, R5.water[2]]] as [number, number, number][]) o.set(x, y, c);
+  if (e === 'worried' && who !== 'elder') for (const [x, y, c] of [[35, 19, R5.water[4]], [35, 20, R5.water[3]], [34, 21, R5.water[3]], [35, 21, R5.water[2]]] as [number, number, number][]) o.set(x, y, c);
   return inkShadowEdge(o);
 }
 export { maskOf };

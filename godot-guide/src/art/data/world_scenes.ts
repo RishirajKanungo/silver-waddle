@@ -112,9 +112,10 @@ export function demoField(): RGBAImage {
     const edge = x === PW - 1 ? 'r' : '';
     for (let y = 0; y < 3; y++) if (edge) sc.tile(ow, 'cliff_r', x, y);
     sc.tile(ow, edge ? 'cliff_br' : 'cliff_b', x, 3);
-    sc.tile(ow, edge ? 'cliff_face_r' : x === 2 ? 'cliff_face_ivy' : 'cliff_face', x, 4);
-    sc.tile(ow, edge ? 'cliff_face_r' : x === 7 ? 'cave' : 'cliff_face', x, 5);
-    sc.tile(ow, edge ? 'cliff_base_r' : 'cliff_base', x, 6);
+    const v = ['', '2', '3'][(x * 2 + 1) % 3], v2 = ['', '2', '3'][(x + 2) % 3];
+    sc.tile(ow, edge ? 'cliff_face_r' : x === 2 ? 'cliff_face_ivy' : 'cliff_face' + v, x, 4);
+    sc.tile(ow, edge ? 'cliff_face_r' : x === 7 ? 'cave' : 'cliff_face' + v2, x, 5);
+    sc.tile(ow, edge ? 'cliff_base_r' : 'cliff_base' + v, x, 6);
   }
   // the plateau's cast shadow on the ground to its right
   for (let y = 3 * 16 + 4; y < 7 * 16 - 2; y++) for (let x = PW * 16; x < PW * 16 + 4 - (y > 100 ? 2 : 0); x++) sc.shade(x, y, x === PW * 16 ? 2 : 1);
@@ -179,6 +180,8 @@ export function demoField(): RGBAImage {
 
 // ======================================================================================== dungeon
 /** Lighting pass: shift every pixel along its ramp by the light reaching it (torches, crystals). */
+/** a step decision with a narrow ordered-dither band around each whole step (t in 0..1) */
+const ditherStep = (t: number, x: number, y: number) => (t < 0.3 ? 0 : t > 0.7 ? 1 : bayer(x, y) < (t - 0.3) / 0.4 ? 1 : 0);
 function lightPass(img: Img, lights: [number, number, number][], ambient = -1.3, emissive: Set<number> = new Set()) {
   for (let y = 0; y < img.h; y++)
     for (let x = 0; x < img.w; x++) {
@@ -187,33 +190,35 @@ function lightPass(img: Img, lights: [number, number, number][], ambient = -1.3,
       let l = ambient;
       for (const [lx, ly, r] of lights) {
         const d = Math.hypot(x - lx, (y - ly) * 1.15) / r;
-        if (d < 1) l += (1 - d * d) * 1.8;
+        if (d < 1) l += (1 - d) * (1 - d) * 1.3;
       }
-      // whole ramp steps in hard bands, like hand-painted pixel lighting
-      const steps = l < -1 ? 2 : l < 0 ? 1 : 0;
-      if (steps > 0) img.set(x, y, darker(c, steps));
-      else if (l > 0.9) img.set(x, y, lighter(c, 1));
+      // darkness in ramp steps, with a soft dithered edge between steps; light never washes out texture
+      const f = Math.max(0, Math.min(2, -l));
+      const steps = Math.floor(f) + ditherStep(f - Math.floor(f), x, y);
+      if (steps > 0) img.set(x, y, darker(c, Math.min(2, steps)));
     }
 }
 /**
- * Coloured light (like PointLight2D over a CanvasModulate): blue-grey stone near a fire takes the warm
- * stone or dusk ramp at the same step, and near crystals the navy or crystal ramp.
+ * Coloured light (like PointLight2D over a CanvasModulate): near a fire the blue-grey stone takes the
+ * warm-stone ramp at the same step, near a crystal the navy ramp at the same step, so the floor's
+ * texture survives inside the pool. The pool fades out with an ordered dither.
  */
-function tintPass(img: Img, warm: [number, number, number][], cool: [number, number, number][]) {
+function tintPass(img: Img, warm: [number, number, number][], cool: [number, number, number][], strength = 0.85) {
   const idx = new Map<number, number>();
   ST.forEach((c, k) => idx.set(c, k));
+  const fall = (x: number, y: number, ls: [number, number, number][]) => {
+    let v = 0;
+    for (const [lx, ly, r] of ls) v = Math.max(v, 1 - Math.hypot(x - lx, (y - ly) * 1.15) / r);
+    return v * v * strength;
+  };
   for (let y = 0; y < img.h; y++)
     for (let x = 0; x < img.w; x++) {
       const k = idx.get(img.get(x, y));
       if (k === undefined) continue;
-      let wv = 0, cv = 0;
-      for (const [lx, ly, r] of warm) wv = Math.max(wv, 1 - Math.hypot(x - lx, (y - ly) * 1.15) / r);
-      for (const [lx, ly, r] of cool) cv = Math.max(cv, 1 - Math.hypot(x - lx, (y - ly) * 1.15) / r);
-      const b = 0;
-      if (wv > 0.55 + b) img.set(x, y, D[Math.min(4, k + 1)]);
-      else if (wv > 0.15 + b) img.set(x, y, S[k]);
-      else if (cv > 0.6 + b) img.set(x, y, CR[Math.max(1, k)]);
-      else if (cv > 0.2 + b) img.set(x, y, N[Math.min(4, k + 1)]);
+      const wv = fall(x, y, warm), cv = fall(x, y, cool);
+      const th = bayer(x, y) * 0.9 + 0.05;
+      if (wv >= cv && wv > th) img.set(x, y, S[k]);
+      else if (cv > th) img.set(x, y, N[k]);
     }
 }
 /** A crystal-ruin chamber: carved walls with torches and runes, a sealed floor, a pit, pillars and crystals. */
@@ -283,9 +288,11 @@ export function demoDungeon(): RGBAImage {
   prop('brazier', 208, 104);
   sc.flush();
   const glow = new Set<number>([...CR, ...TC.slice(2), ...GD.slice(2), A[4]]);
-  const fire: [number, number, number][] = [[8 + 5 * T, T + 6, 50], [8 + 14 * T, T + 6, 50], [112, 96, 46], [208, 96, 46]];
-  const crystal: [number, number, number][] = [[160, 112, 50], [48, 70, 48], [192, 166, 30], [262, 114, 40], [210, 162, 26], [8 + 12 * T, 2 * T + 8, 22], [8 + 7 * T, 2 * T + 8, 22]];
-  lightPass(sc.img, [...fire, ...crystal], -0.9, glow);
+  // each light sits on its source: the two wall torches, the two braziers' flames, the seal, the big
+  // crystal, the crystal cluster, the save crystal and the glowing vein and rune on the wall
+  const fire: [number, number, number][] = [[8 + 5 * T, T + 6, 40], [8 + 14 * T, T + 6, 40], [112, 95, 38], [208, 95, 38]];
+  const crystal: [number, number, number][] = [[160, 112, 32], [48, 72, 36], [192, 166, 24], [264, 112, 28], [8 + 12 * T, 2 * T + 8, 18], [8 + 7 * T, 2 * T + 8, 18]];
+  lightPass(sc.img, [...fire, ...crystal], -0.8, glow);
   tintPass(sc.img, fire, crystal);
   return sc.rgba();
 }

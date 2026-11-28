@@ -1,0 +1,60 @@
+/* Art book: a gallery page. Pixel art always crisp; captions in the course's text styles. */
+.artbook { max-width: 1100px; }
+.ab-px { image-rendering: pixelated; display: block; max-width: 100%; height: auto; }
+.ab-head { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px; align-items: center; margin-bottom: 8px; }
+.ab-logo { width: 320px; }
+.ab-head h1 { margin: 0 0 6px; }
+@media (max-width: 720px) {
+  .ab-head { grid-template-columns: minmax(0, 1fr); }
+  .ab-logo { width: 100%; max-width: 360px; }
+}
+.ab-toc { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 28px; }
+.ab-toc a { padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); font-size: 13px; color: var(--fg); text-decoration: none; background: var(--surface); }
+.ab-toc a:hover { border-color: var(--accent); }
+.artbook section { margin: 0 0 44px; scroll-margin-top: 70px; }
+.artbook h2 { margin-bottom: 4px; }
+.ab-sub { color: var(--muted); margin: 0 0 14px; }
+.ab-shots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 460px), 1fr)); gap: 18px; }
+.ab-shot { margin: 0; }
+.ab-shot canvas { width: 100%; border-radius: 6px; box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25), 0 8px 24px rgba(10, 14, 40, 0.18); }
+.ab-shot figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; line-height: 1.5; }
+.ab-shot figcaption b { color: var(--fg); }
+.ab-char { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 24px; padding: 20px; margin-bottom: 18px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.ab-char-art { background: linear-gradient(180deg, #24306a, #0f1436); border-radius: 8px; padding: 12px; align-self: start; }
+.ab-char-art canvas { width: 256px; }
+@media (max-width: 720px) {
+  .ab-char { grid-template-columns: minmax(0, 1fr); }
+  .ab-char-art canvas { width: 192px; margin: 0 auto; }
+}
+.ab-char h3 { margin: 0; font-size: 22px; }
+.ab-role { color: var(--accent); font-weight: 600; font-size: 14px; margin: 2px 0 10px; }
+.ab-brief { margin: 0 0 14px; padding-left: 18px; line-height: 1.55; }
+.ab-label { font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin: 12px 0 6px; font-weight: 600; }
+.ab-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+.ab-cell { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.ab-cell canvas { background: #1a2050; border-radius: 4px; }
+.ab-cell figcaption { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.ab-swatches { display: flex; flex-wrap: wrap; gap: 3px; }
+.ab-swatches span { width: 18px; height: 18px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18); }
+.ab-npcs, .ab-beasts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 14px; }
+.ab-npc { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+.ab-npc canvas { background: #1a2050; border-radius: 6px; }
+.ab-npc h4, .ab-beast h4 { margin: 0 0 4px; }
+.ab-npc p, .ab-beast p { margin: 0 0 8px; color: var(--muted); font-size: 14px; }
+.ab-beast { padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); min-width: 0; }
+.ab-boss { margin: 18px 0 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: center; }
+.ab-boss canvas { width: 384px; background: linear-gradient(180deg, #1c1638, #0b0a1c); border-radius: 8px; padding: 8px; }
+@media (max-width: 720px) {
+  .ab-boss { grid-template-columns: minmax(0, 1fr); }
+  .ab-boss canvas { width: 100%; }
+}
+.ab-boss figcaption { color: var(--muted); line-height: 1.5; }
+.ab-fx .ab-cell .anim-prev { background: #141a3a; }
+.ab-ui { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; margin-top: 16px; }
+.ab-ui canvas { background: #1a2050; border-radius: 6px; padding: 6px; }
+.ab-rules { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 12px; margin: 0; }
+.ab-rules div { padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); }
+.ab-rules dt { font-weight: 700; margin-bottom: 4px; }
+.ab-rules dd { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.55; }
+.ab-steps { line-height: 1.6; padding-left: 20px; }
+.ab-steps li { margin-bottom: 8px; }

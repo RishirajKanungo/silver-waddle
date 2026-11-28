@@ -6,7 +6,7 @@ import { Md } from './Markup';
 
 export const STARTER_PATH = 'godot-guide/godot/starter/';
 
-function AnimPreview({ id, anim, scale = 3 }: { id: string; anim: string; scale?: number }) {
+export function AnimPreview({ id, anim, scale = 3 }: { id: string; anim: string; scale?: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const def = SHEETS[id];
   useEffect(() => {

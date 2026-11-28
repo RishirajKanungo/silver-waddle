@@ -7,6 +7,7 @@ import { LessonPage } from './pages/LessonPage';
 import { DrillsIndex, DrillSession, ReviewPage, InterviewPage, ProgressPage } from './pages/PracticePages';
 import { AssetLibrary } from './pages/AssetLibrary';
 import { GamePage } from './pages/GamePage';
+import { ArtBook } from './pages/ArtBook';
 import { CodexPage, TopicPage } from './pages/CodexPage';
 import { CommandPalette, SearchButton } from './ui/codex/CommandPalette';
 import { CodexDrawer } from './ui/codex/CodexDrawer';
@@ -23,6 +24,7 @@ function parse(hash: string): [string, string] {
 const NAV: [string, string][] = [
   ['home', 'Course'],
   ['game', 'The Game'],
+  ['artbook', 'Art Book'],
   ['review', 'Review'],
   ['problems', 'Problems'],
   ['drills', 'Drills'],
@@ -71,6 +73,7 @@ export default function App() {
   else if (page === 'questions') body = <InterviewPage key={arg} module={arg || undefined} />;
   else if (page === 'assets' || page === 'asset') body = <AssetLibrary key={arg} focus={arg || undefined} />;
   else if (page === 'game') body = <GamePage />;
+  else if (page === 'artbook') body = <ArtBook />;
   else if (page === 'codex' || page === 'ref') body = <CodexPage tab={arg === 'glossary' ? 'glossary' : 'topics'} />;
   else if (page === 't') body = <TopicPage key={arg} id={arg} />;
   else if (page === 'progress') body = <ProgressPage />;
