@@ -153,11 +153,11 @@ const skirtSideSet = [
 
 // ------------------------------------------------------------------------------------------ staff
 const FLOWER = pg(K, `
-  ..y..
-  .xwx.
-  ywIwy
-  .vwv.
-  ..v..
+  ..t..
+  .srs.
+  tsxst
+  .qsq.
+  ..q..
 `);
 /** The staff: slender white shaft, gold collar, crystal flower at the head end. */
 export function lyraStaff(img: Img, x: number, y: number, a: number, len = 1) {
@@ -248,7 +248,7 @@ const SPARK = (img: Img, x: number, y: number, s = 2) => twinkle(img, x, y, s, R
 export const lyraMoves: Moves = {
   carry: (p) => {
     const f = p.f;
-    const c = f === 'down' ? { arm: 'back' as const, hx: -1, hy: 3, a: -PI / 2 - 0.06, back: false } : f === 'up' ? { arm: 'front' as const, hx: 1, hy: 3, a: -PI / 2 + 0.06, back: true } : { arm: 'back' as const, hx: 1, hy: 3, a: -PI / 2 + 0.12, back: true };
+    const c = f === 'down' ? { arm: 'back' as const, hx: -1, hy: 3, a: -PI / 2 - 0.06, back: false } : f === 'up' ? { arm: 'front' as const, hx: -2, hy: 3, a: -PI / 2 - 0.04, back: true } : { arm: 'back' as const, hx: -8, hy: 3, a: -PI / 2 - 0.1, back: true };
     const arm = { hx: c.hx, hy: c.hy };
     const g = grip(f, c.arm, c.hx, c.hy + (p.bob ?? 0) * 0, p.torsoDx ?? 0);
     return { ...p, [c.arm]: arm, wpn: { x: g.x, y: g.y, a: c.a, back: c.back, hold: c.arm } };
@@ -293,7 +293,7 @@ export const lyraMoves: Moves = {
     ];
   },
   cast: () => {
-    const W = (x: number, y: number, a = -PI / 2) => ({ x, y, a, hold: 'back' as const });
+    const W = (x: number, y: number, a = -PI / 2) => ({ x, y, a, hold: 'back' as const, len: 0.8 });
     return [
       { f: 'down', eyes: 'closed', back: { hx: -1, hy: -1 }, front: { hx: -2, hy: 1 }, wpn: W(9.5, 16.5), post: (img) => SPARK(img, 9, 2, 1) },
       { f: 'down', eyes: 'closed', bob: -1, back: { hx: 1, hy: -5 }, front: { hx: -4, hy: -4 }, wpn: W(11.5, 12.5), post: (img) => { orb(img, 12, 1, 2, R5.crystal); SPARK(img, 6, 4, 1); SPARK(img, 18, 2, 1); } },

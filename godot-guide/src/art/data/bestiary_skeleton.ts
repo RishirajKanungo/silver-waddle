@@ -254,11 +254,13 @@ export function skeleton(p: SkPose): Img {
   if (eye === 'flare' || eye === 'bright') {
     const x = headAt[0] + ex + 1, y = headAt[1] + ey;
     if (eye === 'flare') {
-      // the telegraph: the socket blazes and trails embers
-      star(o, x, y, 2, C.white, EMBER[3]);
-      o.set(x + 1, y - 1, EMBER[4]);
-      o.set(x - 2, y - 2, EMBER[3]);
-      o.set(x - 3, y - 3, EMBER[2]);
+      // the telegraph: the socket blazes white-hot and a glint flashes off it, clear of the face
+      o.set(x - 1, y, EMBER[4]);
+      o.set(x, y, C.white);
+      o.set(x - 1, y - 1, EMBER[3]);
+      o.set(x, y + 1, EMBER[3]);
+      star(o, x + 6, y - 3, 2, C.white, EMBER[3]);
+      o.set(x + 4, y - 1, EMBER[3]);
     } else o.set(x, y, EMBER[4]);
   }
   p.post?.(o);

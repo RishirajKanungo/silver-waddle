@@ -386,6 +386,37 @@ function crystalCluster(big: boolean) {
   o.each((x, y, c) => c === CR[0] && y < 13 && bayer(x, y) < 0.3 && o.set(x, y, CR[1]));
   return o;
 }
+/** a large crystal formation (2×2): tall faceted prisms rising from broken stone */
+function crystalBig(): Img {
+  const img = new Img(32, 32);
+  // prisms: [base x, base y, height, half width, lean]
+  const P: [number, number, number, number, number][] = [
+    [16, 28, 25, 4.5, 0], [9, 29, 16, 3.5, -3], [23, 29, 18, 3.5, 3], [5, 30, 9, 2.5, -2], [27, 30, 10, 2.5, 2], [13, 30, 8, 2.5, -1], [20, 30, 9, 2.5, 1],
+  ];
+  for (const [bx, by, h, w, lean] of P.slice().sort((a, b) => a[1] - b[1] || b[2] - a[2])) {
+    const tx = bx + lean, ty = by - h;
+    // a prism: left lit facet, a bright centre ridge, a darker right facet, a pointed tip
+    poly(img, [[bx - w, by], [bx - w + lean * 0.8, ty + w * 1.2], [tx, ty], [bx + w + lean * 0.8, ty + w * 1.2], [bx + w, by]], (x, y) => {
+      const t = (by - y) / h;
+      const cx = bx + lean * t;
+      const u = (x + 0.5 - cx) / w;
+      if (u < -0.55) return CR[3];
+      if (u < -0.1) return t > 0.55 ? CR[4] : CR[3];
+      if (u < 0.15) return A[4];
+      if (u < 0.6) return CR[2];
+      return CR[1];
+    });
+  }
+  // the broken stone it grows from
+  for (const [x, y, w] of [[3, 28, 6], [10, 29, 7], [19, 29, 6], [24, 28, 6]]) {
+    rect(img, x, y, w, 3, ST[2]);
+    hline(img, x, x + w - 1, y, ST[3]);
+    hline(img, x, x + w - 1, y + 2, ST[0]);
+  }
+  const o = outline(img);
+  for (const [x, y] of [[16, 1], [7, 10], [27, 16]]) twinkle(o, x, y, A[4], CR[3], 1);
+  return o;
+}
 function rubble() {
   const img = new Img(16, 16);
   for (const [x, y, w, h] of [[2, 10, 4, 3], [7, 11, 5, 3], [11, 7, 3, 2], [5, 6, 3, 2]]) {
@@ -493,6 +524,7 @@ function build() {
   put('brazier', 10, 2, brazier(0));
   put('brazier_f2', 10, 3, brazier(1));
   put('floor4', 9, 3, floorTile(3, 13));
+  S5.block(14, 3, crystalBig(), [['crystal_big_tl', 'crystal_big_tr'], ['crystal_big_bl', 'crystal_big_br']]);
   // 2-high walls: an upper row (cornice) over a base row (plinth)
   put('wall_face_top_l', 6, 4, wallFace('l', 4, 'top'));
   put('wall_face_top', 7, 4, wallFace('m', 4, 'top'));
@@ -507,4 +539,4 @@ function build() {
 
 export const dungeonSheet = once(build);
 export const DUNGEON_NOTES =
-  'Crystal ruins: carved flagstone floors (floor to floor4 mix freely; floor_shadow goes at the foot of a wall face), glowing crystal veins (floor_vein runs left-right, floor_vein_v top-bottom; both cross the tile edges at pixel 7) and a 2×2 rune seal. Walls: a 3×3 wall-top block with inner corners, and a face row (wall_face_l, wall_face, wall_face_r, plus vein, rune and cracked variants) under its front edge; for a 2-high wall stack wall_face_top_* over wall_face_base_* (torch_top, torch_top_f2 fit the upper row). A 3×3 pit, doors, spikes and pressure plates (two states each), a 2-frame torch on a wall face (torch, torch_f2: about 6 fps) and a 2-frame brazier. Pillars are 1×2 with their foot at the bottom; crystals, rubble and braziers have transparent backgrounds for a decor layer.';
+  'Crystal ruins: carved flagstone floors (floor to floor4 mix freely; floor_shadow goes at the foot of a wall face), glowing crystal veins (floor_vein runs left-right, floor_vein_v top-bottom; both cross the tile edges at pixel 7) and a 2×2 rune seal. Walls: a 3×3 wall-top block with inner corners, and a face row (wall_face_l, wall_face, wall_face_r, plus vein, rune and cracked variants) under its front edge; for a 2-high wall stack wall_face_top_* over wall_face_base_* (torch_top, torch_top_f2 fit the upper row). A 3×3 pit, doors, spikes and pressure plates (two states each), a 2-frame torch on a wall face (torch, torch_f2: about 6 fps) and a 2-frame brazier. Pillars are 1×2 and the big crystal 2×2, with their foot at the bottom; crystals, rubble and braziers have transparent backgrounds for a decor layer.';

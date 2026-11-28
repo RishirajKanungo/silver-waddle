@@ -174,7 +174,8 @@ export function slimeRows(): Row[] {
 
 // ===================================================================================== bat
 const D = R5.dusk; // wing membrane
-const F = R5.stone; // fur
+// fur: a dusky violet-brown, darker than the wings so the body reads on grass and on dungeon floors
+const F = [R5.violet[0], R5.dusk[0], R5.dusk[1], R5.dusk[2], R5.dusk[3]] as const;
 interface WingKey {
   wrist: [number, number];
   tips: [number, number][];

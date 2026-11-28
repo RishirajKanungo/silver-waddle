@@ -92,6 +92,12 @@ export class Painter {
   spike(ramp: Ramp5, a: [number, number], b: [number, number], c: [number, number], w: number, o: ShapeOpts = {}) {
     return this.strand(ramp, a, b, c, w, 0.4, o);
   }
+  /** pixels that only land on one shape (checked after every shape is placed) */
+  onShape: [number, number, number][] = [];
+  /** A line drawn only where shape `k` is visible (stitching, quilting, folds). */
+  lineOn(k: number, x0: number, y0: number, x1: number, y1: number, c: number) {
+    for (const [x, y] of linePts(x0, y0, x1, y1)) if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.onShape.push([y * this.w + x, c, k]);
+  }
   px(x: number, y: number, c: number) {
     if (x >= 0 && y >= 0 && x < this.w && y < this.h) this.over.set(y * this.w + x, c);
   }
@@ -203,6 +209,7 @@ export class Painter {
         }
       }
     // hand pixels
+    for (const [i, c, k] of this.onShape) if (this.id[i] === k) res.px[i] = c;
     for (const [i, c] of this.over) res.px[i] = c;
     return finishOutline(res, this.id, this.shapes.map((s) => s.ramp));
   }

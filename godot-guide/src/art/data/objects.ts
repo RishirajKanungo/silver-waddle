@@ -2,7 +2,8 @@
 // Same look as the environment tiles: lit from the top-left, sel-out edges, gold and crystal accents.
 import type { ArtModule } from '../types';
 import { Img, ellipse, hline, line, outline, packSheet, poly, rect, toRGBA, vline, grid } from './lib';
-import { A, CM, CR, E, GD, INK, L, MO, N, S, ST, TC, V, bayer, twinkle } from './world_lib';
+import { A, CM, CR, E, GD, INK, L, MO, N, S, ST, Sheet, TC, V, bayer, twinkle } from './world_lib';
+import { blit, once } from './lib';
 
 const PI = Math.PI;
 const W16 = () => new Img(16, 16);
@@ -265,6 +266,14 @@ const OBJECT_TILES = {
   chest_closed: 0, chest_open: 1, pot: 2, crate: 3, sign: 4, lever_off: 5, lever_on: 6, switch_off: 7, switch_on: 8,
   heart: 9, heart_half: 10, heart_empty: 11, key: 12, pot_shards: 13, chest_rare_closed: 14, chest_rare_open: 15, save_crystal: 16, coin: 20,
 };
+
+/** the objects as a palette-indexed sheet (for the assembly demos) */
+export const objectSheet = once(() => {
+  const s = new Sheet(3, 8);
+  blit(s.img, objectsSheet(), 0, 0);
+  Object.assign(s.tiles, OBJECT_TILES);
+  return s;
+});
 
 export const ART: ArtModule = {
   sheets: [

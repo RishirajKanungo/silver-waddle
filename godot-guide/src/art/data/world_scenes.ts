@@ -7,6 +7,7 @@ import { A, CR, D, GD, N, S, ST, Sheet, T, TC, TERRAIN, castShadow, shadePx } fr
 import { overworldSheet } from './world_overworld';
 import { dungeonSheet } from './world_dungeon';
 import { townSheet } from './town';
+import { objectSheet } from './objects';
 import { darker, lighter, bayer } from './lib';
 
 export const SCENE_W = 320, SCENE_H = 180;
@@ -135,6 +136,7 @@ export function demoField(): RGBAImage {
     '             ##     ',
     '                    ',
   ]), 0, 0, 'water');
+  for (const [x, y, n] of [[6, 8, 'path2'], [9, 9, 'path3'], [12, 9, 'path2'], [16, 10, 'path3'], [15, 11, 'path2']] as const) sc.tile(ow, n, x, y);
   sc.tile(ow, 'lily', 13, 2);
   sc.tile(ow, 'water_rock', 16, 3);
   sc.tile(ow, 'reeds', 11, 4);
@@ -187,12 +189,10 @@ function lightPass(img: Img, lights: [number, number, number][], ambient = -1.3,
         const d = Math.hypot(x - lx, (y - ly) * 1.15) / r;
         if (d < 1) l += (1 - d * d) * 1.8;
       }
-      // whole ramp steps with a narrow dithered band at each transition
-      const v = Math.max(-2, Math.min(1, l));
-      const band = (t: number) => (t < -0.15 ? 1 : t > 0.15 ? 0 : bayer(x, y) < 0.5 - t / 0.3 ? 1 : 0);
-      const steps = v < -1 ? 1 + band(v + 1) : band(v);
+      // whole ramp steps in hard bands, like hand-painted pixel lighting
+      const steps = l < -1 ? 2 : l < 0 ? 1 : 0;
       if (steps > 0) img.set(x, y, darker(c, steps));
-      else if (v > 0.85 && bayer(x, y) < 0.5) img.set(x, y, lighter(c, 1));
+      else if (l > 0.9) img.set(x, y, lighter(c, 1));
     }
 }
 /**
@@ -209,7 +209,7 @@ function tintPass(img: Img, warm: [number, number, number][], cool: [number, num
       let wv = 0, cv = 0;
       for (const [lx, ly, r] of warm) wv = Math.max(wv, 1 - Math.hypot(x - lx, (y - ly) * 1.15) / r);
       for (const [lx, ly, r] of cool) cv = Math.max(cv, 1 - Math.hypot(x - lx, (y - ly) * 1.15) / r);
-      const b = bayer(x, y) * 0.1;
+      const b = 0;
       if (wv > 0.55 + b) img.set(x, y, D[Math.min(4, k + 1)]);
       else if (wv > 0.15 + b) img.set(x, y, S[k]);
       else if (cv > 0.6 + b) img.set(x, y, CR[Math.max(1, k)]);
@@ -267,19 +267,24 @@ export function demoDungeon(): RGBAImage {
   prop([['pillar_top'], ['pillar_base']], 72, 94, 7);
   prop([['pillar_top'], ['pillar_base']], 248, 94, 7);
   prop([['pillar_broken_top'], ['pillar_broken_base']], 120, 160, 7);
-  prop('crystal_cluster', 44, 78);
-  prop('crystal_small', 56, 84, 4);
+  prop([['crystal_big_tl', 'crystal_big_tr'], ['crystal_big_bl', 'crystal_big_br']], 48, 88, 13);
+  prop('crystal_small', 64, 92, 4);
   prop('crystal_cluster', 262, 120);
   prop('crystal_small', 274, 126, 4);
   prop('crystal_small', 210, 168, 4);
   prop('rubble', 216, 76);
   prop('rubble', 50, 150);
+  const ob = objectSheet();
+  sc.shadow(285, 81, 6, 2.5);
+  sc.prop(82, () => sc.at(ob, 'chest_rare_closed', 272, 66));
+  sc.shadow(196, 175, 5, 2);
+  sc.prop(176, () => sc.at(ob, 'save_crystal', 184, 160));
   prop('brazier', 112, 104);
   prop('brazier', 208, 104);
   sc.flush();
   const glow = new Set<number>([...CR, ...TC.slice(2), ...GD.slice(2), A[4]]);
   const fire: [number, number, number][] = [[8 + 5 * T, T + 6, 50], [8 + 14 * T, T + 6, 50], [112, 96, 46], [208, 96, 46]];
-  const crystal: [number, number, number][] = [[160, 112, 50], [44, 72, 40], [262, 114, 40], [210, 162, 26], [8 + 12 * T, 2 * T + 8, 22], [8 + 7 * T, 2 * T + 8, 22]];
+  const crystal: [number, number, number][] = [[160, 112, 50], [48, 70, 48], [192, 166, 30], [262, 114, 40], [210, 162, 26], [8 + 12 * T, 2 * T + 8, 22], [8 + 7 * T, 2 * T + 8, 22]];
   lightPass(sc.img, [...fire, ...crystal], -0.9, glow);
   tintPass(sc.img, fire, crystal);
   return sc.rgba();

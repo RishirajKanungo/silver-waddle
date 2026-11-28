@@ -31,6 +31,8 @@ export interface GolemPose {
   head?: P2;
   /** plates drift apart (stagger: the binding weakens) */
   drift?: number;
+  /** the shoulders lift with raised arms */
+  shrug?: number;
   post?: (img: Img, S: number) => void;
   /** concept-art detail */
   detail?: boolean;
@@ -171,7 +173,8 @@ function plate(S: number, W: number, pts: P2[], runeGlow: number, o: PlateOpts =
       for (let j = 0; j < d; j++) {
         if (!out.get(x, top + j)) break;
         const n = hash2(x, top + j, seed + 9);
-        out.set(x, top + j, j === 0 ? (S > 1 && n > 0.7 ? MO[4] : MO[3]) : j === d - 1 ? MO[1] : n > 0.6 ? MO[3] : MO[2]);
+        const litSide = x < W * 0.6;
+        out.set(x, top + j, j === 0 ? (S > 1 && n > 0.7 && litSide ? MO[4] : litSide || n > 0.5 ? MO[3] : MO[2]) : j === d - 1 ? MO[1] : n > (litSide ? 0.6 : 0.8) ? MO[3] : MO[2]);
       }
       // a moss drip below the clump
       if (S > 1 && hash2(x, 1, seed) > 0.8 && out.get(x, top + d)) out.set(x, top + d, MO[1]);
@@ -332,8 +335,15 @@ export function golem(p: GolemPose, S = 1): Img {
       if (S > 1) img.set(s0.x + 1, s0.y, K[2]);
     }
   };
-  if (raised(lf)) drawArm(LA);
-  if (raised(rf)) drawArm(RA);
+  // raised arms go behind the shoulders (the fists come forward over them, drawn later)
+  const armOnly = (A: typeof LA) => {
+    for (const L of A.parts.slice(0, 2)) put(L);
+  };
+  const fistOnly = (A: typeof LA) => {
+    for (const L of A.parts.slice(2)) put(L);
+  };
+  if (raised(lf)) armOnly(LA);
+  if (raised(rf)) armOnly(RA);
 
   // ---- torso: a ruined archway of stones; the core floats in the arch
   const AC: P2 = [24, 19.5]; // arch centre
@@ -411,12 +421,15 @@ export function golem(p: GolemPose, S = 1): Img {
   put(plate(S, W, T([[21.6, 12.5], [26.4, 12.5], [25.6, 15.8], [22.4, 15.8]]), rg, { seed: 26, runes: [T([[24, 13.5], [24, 14.8]])] }));
 
   // ---- shoulders: huge mossy pauldrons carved with a ring rune
-  const pauldron: P2[] = [[1.5, 13], [3.5, 9], [9, 7.5], [15, 8.5], [18, 12], [17, 17], [11, 19.5], [4, 19]];
-  put(plate(S, W, T(pauldron, -drift), rg, { seed: 31, moss: 1.6, vines: [4, 8, 14], flowers: [[7, 7.6]], seams: det, lichen: det, runes: [T([[6, 13], [9, 11], [12, 13], [9, 15], [6, 13]], -drift)] }));
-  put(plate(S, W, T(mir(pauldron), drift), rg, { seed: 32, moss: 1.6, vines: [35, 41, 44], flowers: det ? [[42, 8.6]] : [], seams: det, lichen: det, runes: [T([[42, 13], [39, 11], [36, 13], [39, 15], [42, 13]], drift)] }));
+  const pauldron0: P2[] = [[1.5, 13], [3.5, 9], [9, 7.5], [15, 8.5], [18, 12], [17, 17], [11, 19.5], [4, 19]];
+  const pauldron = shiftP(pauldron0, 0, -(p.shrug ?? 0));
+  put(plate(S, W, T(pauldron, -drift), rg, { seed: 31, moss: 1.6, vines: [4, 8, 14], flowers: [[7, 7.6]], seams: det, lichen: det, runes: [T([[6, 13], [9, 11], [12, 13], [9, 15], [6, 13]], -drift, -(p.shrug ?? 0))] }));
+  put(plate(S, W, T(mir(pauldron), drift), rg, { seed: 32, moss: 1.6, vines: [35, 41, 44], flowers: det ? [[42, 8.6]] : [], seams: det, lichen: det, runes: [T([[42, 13], [39, 11], [36, 13], [39, 15], [42, 13]], drift, -(p.shrug ?? 0))] }));
 
   if (!raised(lf)) drawArm(LA);
+  else fistOnly(LA);
   if (!raised(rf)) drawArm(RA);
+  else fistOnly(RA);
   seamLights();
 
   // the core lights the inner faces of the arch around it
@@ -482,8 +495,8 @@ export function golemRows(): Row[] {
       name: 'windup', fps: 4, loop: false,
       frames: [
         golem({ bob: 1, lf: [5, 24], rf: [43, 24], runes: 1, core: 2, eye: 'bright' }),
-        golem({ bob: -1, lf: [5, 12], rf: [43, 12], runes: 2, core: 2, coreDy: -1, eye: 'bright' }),
-        golem({ bob: -2, lf: [7, 5], rf: [41, 5], runes: 3, core: 3, coreDy: -1, eye: 'flare', post: (i) => { star(i, 2, 2, 2, C.white, K[3]); star(i, 45, 2, 2, C.white, K[3]); star(i, 24, 30, 1, C.white, K[3]); } }),
+        golem({ bob: -1, shrug: 1, lf: [5, 11], rf: [43, 11], runes: 2, core: 2, coreDy: -1, eye: 'bright' }),
+        golem({ bob: -2, shrug: 2, lf: [8, 5], rf: [40, 5], runes: 3, core: 3, coreDy: -1, eye: 'flare', post: (i) => { star(i, 2, 2, 2, C.white, K[3]); star(i, 45, 2, 2, C.white, K[3]); star(i, 24, 30, 1, C.white, K[3]); } }),
       ],
     },
     {

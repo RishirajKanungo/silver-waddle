@@ -35,8 +35,10 @@ interface FaceSpec {
   freckles?: boolean;
   /** a gentle closed-mouth smile instead of an open grin */
   softSmile?: boolean;
+  /** small round spectacles */
+  specs?: boolean;
 }
-function head(): Img {
+function head(clean = false): Img {
   const m = new Img(N, N);
   ellipse(m, 24.5, 22.5, 8.6, 9, 1);
   poly(m, [[16.5, 23], [33, 23], [32, 28], [29, 32.2], [26.5, 33.4], [22.5, 31.8], [18.2, 28]], 1);
@@ -52,7 +54,7 @@ function head(): Img {
     o.set(x, y, c);
   });
   // soft light on the near cheek
-  for (const [x, y] of [[19, 27], [20, 27], [20, 28]] as P2[]) o.set(x, y, SK[4]);
+  if (!clean) for (const [x, y] of [[19, 27], [20, 27], [20, 28]] as P2[]) o.set(x, y, SK[4]);
   return o;
 }
 function neck(): Img {
@@ -64,6 +66,7 @@ function neck(): Img {
 }
 /** eyes, brows, nose and mouth for one expression, painted straight onto the head layer */
 function paintFace(img: Img, f: FaceSpec, e: Expr) {
+  if (f.age) return paintElderFace(img, f, e);
   const I = f.iris;
   const [nx, ny] = f.near, [fx, fy] = f.far;
   const lid = (x: number, y: number, w: number, outer: -1 | 1) => {
@@ -148,6 +151,118 @@ function paintFace(img: Img, f: FaceSpec, e: Expr) {
   };
   if (f.softSmile) M.smile = [[-2, -1, SK[1]], [-1, 0, SK[1]], [0, 0, SK[0]], [1, 0, SK[1]], [2, -1, SK[1]]];
   for (const [dx, dy, c] of M[e]) img.set(mx + dx, my + dy, c);
+}
+
+/**
+ * An older face: hooded lids, narrower eyes, crow's feet, smile lines from the nose to the mouth
+ * corners, thin lips and a soft jowl. Clean cel shading, every line a single darker-skin stroke.
+ */
+function paintElderFace(img: Img, f: FaceSpec, e: Expr) {
+  const I = f.iris;
+  const [nx, ny] = f.near, [fx, fy] = f.far;
+  const [mx, my] = f.mouth;
+  const line1 = SK[2], deep = SK[1];
+  const inFace = (x: number, y: number) => {
+    const c = img.get(x, y);
+    return c === SK[3] || c === SK[2] || c === SK[4];
+  };
+  const put = (x: number, y: number, c: number) => {
+    if (inFace(x, y)) img.set(x, y, c);
+  };
+  // thick silver brows, one row lighter on top
+  const brow = (x: number, y: number, w: number, inner: -1 | 1) => {
+    for (let i = 0; i < w; i++) {
+      const t = inner > 0 ? i / (w - 1) : 1 - i / (w - 1);
+      let dy = 0;
+      if (e === 'smile') dy = t > 0.25 && t < 0.85 ? -1 : 0;
+      if (e === 'worried') dy = t > 0.55 ? -1 : t < 0.2 ? 1 : 0;
+      if (e === 'surprised') dy = -1 - (t > 0.2 && t < 0.8 ? 1 : 0);
+      img.set(x + i, y + dy, R5.ash[1]);
+      img.set(x + i, y + dy - 1, R5.ash[2]);
+    }
+  };
+  brow(nx - 1, ny - 3, 5, 1);
+  brow(fx, fy - 3, 3, -1);
+  // eyes
+  const hood = (x: number, y: number, w: number, outer: -1 | 1) => {
+    // the heavy upper lid: a fold of skin above the lash line, overhanging the outer corner
+    for (let i = 0; i < w; i++) put(x + i, y - 1, line1);
+    put(outer < 0 ? x - 1 : x + w, y, line1);
+  };
+  const eye = (x: number, y: number, w: number, outer: -1 | 1) => {
+    if (e === 'smile') {
+      // closed and creased: a gentle upward arc
+      for (let i = 0; i < w; i++) img.set(x + i, y + (i === 0 || i === w - 1 ? 1 : 0), INK);
+      put(x + 1, y + 2, line1);
+      return;
+    }
+    const wide = e === 'surprised';
+    const top = wide ? y - 1 : y;
+    if (!wide) hood(x, top, w, outer);
+    for (let i = 0; i < w; i++) img.set(x + i, top, INK);
+    img.set(outer < 0 ? x - 1 : x + w, top + 1, INK);
+    const rows = wide ? 2 : 1;
+    for (let j = 1; j <= rows; j++)
+      for (let i = 0; i < w; i++) {
+        const sclera = (w >= 4 && i === 0) || (wide && i === w - 1);
+        img.set(x + i, top + j, sclera ? R5.ash[4] : j === 1 ? I[1] : I[2]);
+      }
+    img.set(x + (w >= 4 ? 2 : 1), top + 1, C.white);
+    // a soft bag line under the eye
+    for (let i = 1; i < w - 1; i++) put(x + i, top + rows + 2, line1);
+    if (e === 'worried') put(outer < 0 ? x - 1 : x + w, top - 1, line1);
+  };
+  eye(nx, ny, 4, -1);
+  eye(fx, fy, 3, 1);
+  // crow's feet fanning from the outer corner of each eye (deeper when she smiles)
+  put(nx - 2, ny, line1);
+  put(nx - 3, ny - 1, line1);
+  put(nx - 2, ny + 2, line1);
+  put(nx - 3, ny + 3, line1);
+  if (e === 'smile') put(nx - 3, ny + 1, line1);
+  put(fx + 4, fy + 1, line1);
+  // small round spectacles
+  if (f.specs) {
+    const G = R5.gold;
+    const rim = (x0: number, y0: number, w: number) => {
+      for (let i = 0; i < w; i++) {
+        img.set(x0 + i, y0 - 1, G[3]);
+        img.set(x0 + i, y0 + 3, G[1]);
+      }
+      for (let j = 0; j < 3; j++) {
+        img.set(x0 - 1, y0 + j, G[2]);
+        img.set(x0 + w, y0 + j, G[1]);
+      }
+    };
+    rim(nx - 1, ny, 6);
+    rim(fx - 1, fy, 4);
+    img.set(nx + 5, ny + 1, G[2]); // bridge
+    img.set(nx + 6, ny + 1, G[2]);
+    img.set(nx - 3, ny + 1, G[2]); // arm to the ear
+    img.set(nx - 4, ny + 1, G[1]);
+  }
+  // nose: one shadow stroke on its far side
+  put(mx + 2, my - 4, line1);
+  put(mx + 2, my - 3, line1);
+  // smile lines from the nose wings down past the mouth corners
+  put(mx - 2, my - 3, line1);
+  put(mx - 3, my - 2, line1);
+  put(mx - 3, my - 1, line1);
+  put(mx + 3, my - 1, line1);
+  put(mx + 3, my, line1);
+  if (e === 'smile') put(mx - 4, my - 1, line1);
+  // thin lips
+  const M: Record<Expr, [number, number, number][]> = {
+    neutral: [[-1, 0, deep], [0, 0, deep], [1, 0, deep]],
+    smile: [[-2, -1, deep], [-1, 0, deep], [0, 0, deep], [1, 0, deep], [2, -1, deep]],
+    worried: [[-2, 1, deep], [-1, 0, deep], [0, 0, deep], [1, 0, deep], [2, 1, deep]],
+    surprised: [[-1, 0, deep], [0, 0, INK], [1, 0, deep], [0, 1, deep]],
+  };
+  for (const [dx, dy, c] of M[e]) img.set(mx + dx, my + dy, c);
+  // a little sag at the jaw: jowl strokes below the mouth corners
+  put(mx - 3, my + 2, line1);
+  put(mx + 3, my + 2, line1);
+  put(mx - 4, my + 1, line1);
 }
 
 // ===================================================================================== Elder Maren

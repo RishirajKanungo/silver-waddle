@@ -24,42 +24,48 @@ export function tuft(img: Img, x: number, y: number, wrap = true, hi: number = F
 }
 /** the shared grass base: identical in every variant, so the variants mix without seams */
 const grassBase = once(() => {
-  const img = tile((x, y) => {
-    const n = tnoise(x / 8, y / 8, 2, 11);
-    if (n > 0.6 && bayer(x, y) < (n - 0.6) * 2.4) return MO[2];
-    if (n < 0.36 && bayer(x + 2, y + 1) < (0.36 - n) * 1.6) return F[2];
-    return F[3];
-  });
+  // an even base: variety comes from the variants' interior patches, never from a 16-px pattern
+  const img = tile((x, y) => (h2(x, y, 12) < 0.04 ? MO[2] : F[3]));
+  // tufts on a jittered grid, wrapped so the base tiles with itself
   const r = rng(17);
-  for (let gy = 0; gy < 4; gy++)
-    for (let gx = 0; gx < 4; gx++) {
-      const skip = r() < 0.4;
-      const x = gx * 4 + Math.floor(r() * 4), y = gy * 4 + Math.floor(r() * 4);
+  for (let gy = 0; gy < 3; gy++)
+    for (let gx = 0; gx < 3; gx++) {
+      const skip = r() < 0.25;
+      const x = Math.round(gx * 5.33 + r() * 3), y = Math.round(gy * 5.33 + 2 + r() * 3);
       if (!skip) tuft(img, x, y);
     }
-  // single sunlit specks
-  for (const [x, y] of [[2, 6], [9, 1], [13, 13], [6, 14]]) setW(img, x, y, F[4]);
+  for (const [x, y] of [[2, 6], [13, 13]]) setW(img, x, y, F[4]);
   return img;
 });
 export const grassPx = (x: number, y: number) => grassBase().get(m16(x), m16(y));
 
+/** a soft patch inside a tile (kept 1 px from the edges so the variants still mix seamlessly) */
+function patch(img: Img, cx: number, cy: number, rx: number, ry: number, c: number, seed: number) {
+  for (let y = 1; y < 15; y++)
+    for (let x = 1; x < 15; x++) {
+      const d = ((x + 0.5 - cx) / rx) ** 2 + ((y + 0.5 - cy) / ry) ** 2;
+      if (d < 0.7 || (d < 1 && h2(x, y, seed) < 0.55)) if (img.get(x, y) === F[3]) img.set(x, y, c);
+    }
+}
 function grassImg(v: number): Img {
   const img = grassBase().clone();
   const r = rng(40 + v);
   if (v === 1) {
-    for (const [x, y] of [[5, 9], [11, 5]]) tuft(img, x, y, false);
+    patch(img, 8, 9, 6, 4.5, MO[2], 3);
+    for (const [x, y] of [[5, 9], [11, 6]]) tuft(img, x, y, false);
     img.set(10, 11, S[4]);
     img.set(11, 11, S[3]);
     img.set(10, 12, S[2]);
     img.set(11, 12, F[2]);
-    img.set(4, 4, MO[3]);
   }
   if (v === 2) {
-    for (const [x, y] of [[4, 5], [10, 10], [12, 4], [6, 12]]) tuft(img, x, y, false);
-    for (let k = 0; k < 4; k++) img.set(2 + Math.floor(r() * 12), 2 + Math.floor(r() * 12), F[4]);
+    patch(img, 7, 7, 5.5, 4.5, F[2], 4);
+    for (const [x, y] of [[4, 6], [10, 10], [12, 4], [6, 12]]) tuft(img, x, y, false);
+    for (let k = 0; k < 3; k++) img.set(2 + Math.floor(r() * 12), 2 + Math.floor(r() * 12), F[4]);
   }
   if (v === 3) {
     // clover patch
+    patch(img, 8, 8, 6, 5, MO[2], 5);
     for (const [x, y] of [[4, 4], [7, 6], [5, 9], [10, 5], [11, 9], [8, 11]]) {
       img.set(x, y, F[4]);
       img.set(x + 1, y, F[4]);
@@ -137,6 +143,29 @@ const pathBase = once(() => {
 });
 export const pathPx = (x: number, y: number) => pathBase().get(m16(x), m16(y));
 
+/** full path tiles with extra detail (kept off the edges): a stone cluster, ruts, a weed */
+function pathVariant(v: number) {
+  const img = tile((x, y) => pathPx(x, y));
+  if (v === 1) {
+    for (const [x, y, w] of [[4, 5, 3], [8, 7, 2], [6, 9, 2], [10, 4, 2]]) {
+      hline(img, x, x + w - 1, y, S[4]);
+      hline(img, x, x + w - 1, y + 1, S[2]);
+      img.set(x + w - 1, y, S[3]);
+      hline(img, x + 1, x + w, y + 2, E[1]);
+    }
+  } else {
+    // two cart ruts and a weed growing between them
+    for (let y = 1; y < 15; y++) {
+      img.set(4, y, E[1]);
+      img.set(5, y, E[2]);
+      img.set(11, y, E[1]);
+      img.set(12, y, E[2]);
+      if (y % 5 === 2) img.set(3, y, E[4]);
+    }
+    tuft(img, 8, 9, false);
+  }
+  return img;
+}
 /** Grass/path transition: raised turf with a lit lip, a dark front edge and a shadow on the dirt. */
 export function pathTile(cn: number[]) {
   const f = (x: number, y: number) => cornerField(cn, x, y, 21);
@@ -797,6 +826,8 @@ function build() {
   put('flowers3', 9, 3, flowersImg(2));
   put('flower_bed', 10, 3, flowerBed());
   put('clover', 11, 3, grassImg(3));
+  put('path2', 12, 3, pathVariant(1));
+  put('path3', 13, 3, pathVariant(2));
   // cliffs: 3 columns × 5 rows at (0,4); stairs at column 3
   S9.block(0, 4, cliffBlock(), [
     ['cliff_tl', 'cliff_t', 'cliff_tr'],
@@ -823,4 +854,4 @@ function build() {
 
 export const overworldSheet = once(build);
 export const OVERWORLD_NOTES =
-  'Top-down terrain. Path and water are corner terrains: in a TileSet terrain set use mode "Match Corners", grass = terrain 0, and paint each tile\'s corner peering bits from its name (the 3×3 island, 2×2 hole and two diagonals). Plain water animates over 3 frames in a row (water, water_f2, water_f3; about 3 fps). Cliffs are a 3×5 block: plateau top whose front row carries the bright rim and grass overhang, a face row that stacks for taller cliffs, and a base row with the contact shadow. Stairs (stairs_top, stairs, stairs_bottom) replace one column of lip, face and base. Trees (2×2) and other props have transparent backgrounds for a decor layer; their foot is at the bottom centre.';
+  'Top-down terrain. Path and water are corner terrains (path2 and path3 are extra fills for the path\'s centre): in a TileSet terrain set use mode "Match Corners", grass = terrain 0, and paint each tile\'s corner peering bits from its name (the 3×3 island, 2×2 hole and two diagonals). Plain water animates over 3 frames in a row (water, water_f2, water_f3; about 3 fps). Cliffs are a 3×5 block: plateau top whose front row carries the bright rim and grass overhang, a face row that stacks for taller cliffs, and a base row with the contact shadow. Stairs (stairs_top, stairs, stairs_bottom) replace one column of lip, face and base. Trees (2×2) and other props have transparent backgrounds for a decor layer; their foot is at the bottom centre.';

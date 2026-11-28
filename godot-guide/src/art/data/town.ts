@@ -14,7 +14,7 @@ const cobbleChunks = rockChunks([[2.5, 2.5], [8, 1.5], [13.5, 3], [5, 7.5], [10.
 /** rounded cobbles: bevelled warm-grey stones, a few beige ones, soft grout */
 export function cobblePx(x: number, y: number, v = 0) {
   const [k, id] = cobbleChunks(x, y);
-  const beige = (id * 3 + v) % 7 === 1;
+  const beige = v > 0 && (id * 3 + v) % 5 === 1;
   if (k === 0) return v === 2 && h2(x, y, 9) < 0.3 ? MO[1] : S[1];
   if (k === 1) return beige ? E[2] : S[2];
   if (k === 3) return beige ? E[4] : S[4];

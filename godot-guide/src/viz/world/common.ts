@@ -134,8 +134,25 @@ export function drawActor(ctx: CanvasRenderingContext2D, sheet: string, anim: st
 }
 
 /** A portrait: the top of a character's first idle frame, scaled ×1 into a 32×32 box. */
-export function drawPortrait(ctx: CanvasRenderingContext2D, sheet: string, x: number, y: number) {
+const PORTRAIT_OF: Record<string, string> = { villager: 'portrait_elder', villager2: 'portrait_merchant', hero: 'portrait_kai', mage: 'portrait_lyra', guard: 'portrait_bram' };
+
+/** A speaker's face in a 32×32 box. `expression` picks the portrait frame (0 neutral, 1 smile, 2 serious/worried, 3 hurt/surprised). */
+export function drawPortrait(ctx: CanvasRenderingContext2D, sheet: string, x: number, y: number, expression?: number) {
   rect(ctx, x, y, 32, 32, '#2c2840');
+  // prefer the character's 48×48 dialogue portrait: crop the 32×32 around the face at 1× (stays crisp)
+  const pid = PORTRAIT_OF[sheet];
+  const pdef = pid ? SHEETS[pid] : undefined;
+  if (pid && pdef) {
+    const src = sheetCanvas(pid);
+    const f = expression ?? 0;
+    const sx = (f % pdef.cols) * pdef.frameW, sy = Math.floor(f / pdef.cols) * pdef.frameH;
+    ctx.save();
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(src, sx + 8, sy + 8, 32, 32, x, y, 32, 32);
+    ctx.restore();
+    rect(ctx, x, y, 32, 32, '#86829e', true);
+    return;
+  }
   const def = SHEETS[sheet];
   if (def) {
     const f = animFrame(sheet, 'idle_down', 0);
