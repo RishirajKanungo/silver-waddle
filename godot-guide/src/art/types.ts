@@ -2,7 +2,8 @@
 // Every asset is original to this guide (CC0). Pixel data lives in src/art/data/*.ts and is pure
 // (no DOM), so the same code renders previews in the browser and writes PNGs for Godot.
 
-export type AssetKind = 'character' | 'enemy' | 'npc' | 'tileset' | 'object' | 'fx' | 'ui' | 'icon' | 'font';
+/** 'portrait': dialogue/menu busts; 'art': larger concept sprites and key art for the style guide (not used in-game). */
+export type AssetKind = 'character' | 'enemy' | 'npc' | 'tileset' | 'object' | 'fx' | 'ui' | 'icon' | 'font' | 'portrait' | 'art';
 
 export interface AnimDef {
   /** frame indices into the sheet, row-major (index = row * cols + col) */

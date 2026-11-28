@@ -32,6 +32,28 @@ const HEX = [
   '#3a1e5c', '#7044a8', '#b088e6', // 33-35
   // sand (dirt paths)
   '#b08050', '#dcb47a', // 36-37
+  // ---- v2 palette (index 38+): 5-step hue-shifted ramps for the JRPG / CrossCode-style redesign.
+  // Shadows lean violet/blue, lights lean warm yellow; every ramp ends in a near-white highlight.
+  '#120d1c', // 38 ink2: deepest outline/eye black (slightly violet)
+  '#5a2c36', '#a4584a', '#e0946e', '#f8c8a0', '#fff0e0', // 39-43 skin (light)
+  '#3a1c22', '#6e3a2e', '#a8644a', '#d89a6e', '#f4c8a0', // 44-48 skin (tan / deep)
+  '#2a2440', '#555878', '#8e98b8', '#c8d2e6', '#f4f8ff', // 49-53 ash (silver hair, cloth whites)
+  '#4a2a1c', '#8a4e2a', '#c8803a', '#ecb45a', '#fde29a', // 54-58 auburn/amber (hair, leather lights)
+  '#141833', '#22305e', '#36519a', '#5a82cc', '#a0c6f2', // 59-63 navy (uniform, coats)
+  '#2c0c1c', '#6a1830', '#b02a3a', '#e65a48', '#ffa47c', // 64-68 crimson (scarves, banners)
+  '#360f2c', '#782a58', '#c04a86', '#f08ab8', '#ffd4e8', // 69-73 rose (dress, flowers)
+  '#0c2420', '#1a4a30', '#2c7a3c', '#5cae46', '#aee070', // 74-78 forest (grass, leaves)
+  '#28140e', '#54301c', '#8a5230', '#c0824a', '#ecbc7c', // 79-83 leather (belts, wood)
+  '#1e2236', '#424a68', '#76829e', '#b4c0d8', '#eef4ff', // 84-88 steel (armour, blades)
+  '#401e0a', '#94600e', '#d8a020', '#ffd650', '#fff6b4', // 89-93 gold (trim, coins)
+  '#08263a', '#0e5c78', '#1ea6b8', '#66e6d8', '#d4fff2', // 94-98 crystal (shards, magic glow)
+  '#1c0e36', '#44208a', '#7a46d6', '#b48cff', '#ecdcff', // 99-103 violet (magic, night)
+  '#36221a', '#6a4a30', '#a47a4c', '#d6ac74', '#f6deae', // 104-108 earth (paths, sand)
+  '#26222e', '#4c4450', '#7a6e76', '#aa9e9c', '#dcd2c4', // 109-113 warm stone (town walls, ruins)
+  '#381818', '#783020', '#b8522c', '#e68a48', '#ffc27e', // 114-118 terracotta (roofs, fire)
+  '#0a1a3e', '#143a7a', '#2468b8', '#4ea8e8', '#aee6ff', // 119-123 water
+  '#3a1a40', '#5c2c4c', '#8a4a5a', '#ba7a78', '#e8b8a8', // 124-128 dusk (shadows on warm surfaces)
+  '#2e3a12', '#56701e', '#8aa82e', '#c4d850', '#f0f8a0', // 129-133 moss/olive (Bram's cloth, lichen)
 ];
 
 export const PAL: [number, number, number][] = HEX.map((h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]);
@@ -50,7 +72,18 @@ export const C = {
   tea1: 30, tea2: 31, tea3: 32,
   pur1: 33, pur2: 34, pur3: 35,
   snd1: 36, snd2: 37,
+  // v2 (5-step ramps, see HEX): first index of each ramp
+  ink2: 38,
 } as const;
+
+/** v2 five-step ramps (dark -> light), for the JRPG / CrossCode-style art. Index 0 is the outline shade. */
+const r5 = (i: number) => [i, i + 1, i + 2, i + 3, i + 4] as const;
+export const R5 = {
+  skin: r5(39), tan: r5(44), ash: r5(49), auburn: r5(54), navy: r5(59), crimson: r5(64), rose: r5(69),
+  forest: r5(74), leather: r5(79), steel: r5(84), gold: r5(89), crystal: r5(94), violet: r5(99),
+  earth: r5(104), stone: r5(109), terracotta: r5(114), water: r5(119), dusk: r5(124), moss: r5(129),
+} as const;
+export type R5Name = keyof typeof R5;
 
 /** Four-step ramps (dark -> light). Some borrow ends from neighbouring ramps so the palette stays small. */
 export const RAMPS = {
@@ -82,6 +115,7 @@ const HOME: Ramp[] = [
   RAMPS.skin, RAMPS.brown, [C.brn1, C.gold1, C.gold2, C.gold3], RAMPS.red, RAMPS.blue, RAMPS.green, [C.stn0, C.stn1, C.stn2, C.stn3, C.white],
   [C.blu0, C.tea1, C.tea2, C.tea3], [C.ink, C.pur1, C.pur2, C.pur3], [C.brn2, C.snd1, C.snd2],
 ];
+// v2 ramps (R5 is declared above HOME's users via hoisting of const below)
 const DARKER = new Uint8Array(PAL.length);
 const LIGHTER = new Uint8Array(PAL.length);
 const OUTLINE = new Uint8Array(PAL.length);
@@ -94,6 +128,13 @@ for (const r of HOME)
     if (DARKER[c] === C.ink && k > 0) DARKER[c] = r[k - 1];
     if (LIGHTER[c] === c && k < r.length - 1) LIGHTER[c] = r[k + 1];
   });
+for (const r of Object.values(R5))
+  r.forEach((c, k) => {
+    DARKER[c] = k > 0 ? r[k - 1] : 38;
+    LIGHTER[c] = k < r.length - 1 ? r[k + 1] : c;
+  });
+DARKER[38] = 38;
+LIGHTER[38] = 38;
 DARKER[C.white] = C.stn3;
 LIGHTER[C.ink] = C.blu0;
 // outline colour: the ramp's darkest shade, and ink for colours that are already the darkest
@@ -121,6 +162,9 @@ OUTLINE[C.gold1] = C.brn1;
 OUTLINE[C.gold2] = C.brn1;
 OUTLINE[C.gold3] = C.gold1;
 OUTLINE[C.pur3] = C.pur1;
+// v2: selective outline ("sel-out") = the darkest shade of the material's own ramp; ink2 for the darkest shade
+for (const r of Object.values(R5)) r.forEach((c, k) => (OUTLINE[c] = k === 0 ? 38 : r[0]));
+OUTLINE[38] = 38;
 
 export const darker = (c: number, n = 1) => {
   for (let k = 0; k < n && c; k++) c = DARKER[c];

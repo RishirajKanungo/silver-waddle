@@ -16,6 +16,8 @@ import { SHEETS, SOUNDS } from '../art';
 import { checkAnswer, type AnswerSpec } from '../math/answer';
 import { Rng } from '../math/rng';
 import { godot3Isms, shaderIsms } from './gdlint';
+import { TOPICS, TOPIC_LIST } from './topics';
+import { findLesson } from './index';
 
 // ---------------------------------------------------------------- GDScript parsing (gdtoolkit)
 // Every complete GDScript listing is written to a temp file and parsed by gdparse in one batch.
@@ -39,6 +41,7 @@ function collectGd() {
         if (c.kind === 'code') scan(`${l.id} cell ${i}`, c.code, c.lang, c.fragment);
         if (c.kind === 'build') c.ch.solution.forEach((f) => scan(`${l.id} cell ${i} solution ${f.file}`, f.code, f.lang));
       });
+  for (const t of TOPICS) t.snippets.forEach((sn, i) => scan(`topic ${t.id} snippet ${i}`, sn.code, sn.lang, sn.fragment));
 }
 beforeAll(() => {
   collectGd();
@@ -311,5 +314,53 @@ describe('interview questions', () => {
       q.pitfalls?.forEach((f, i) => checkMd(`${q.id} pitfall ${i}`, f));
       expect(AREAS.some((a) => a.id === q.area), `${q.id}: area`).toBe(true);
       expect(q.answer.length, `${q.id}: answer too short`).toBeGreaterThan(120);
+    });
+});
+
+// ---------------------------------------------------------------- Codex topics
+describe('codex topics', () => {
+  it('ids are known and unique', () => {
+    const ids = TOPICS.map((t) => t.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of ids) expect(TOPIC_LIST.some((t) => t.id === id), `unknown topic ${id}`).toBe(true);
+  });
+  for (const t of TOPICS)
+    it(`topic ${t.id}`, () => {
+      const w = `topic ${t.id}`;
+      checkMd(w + ' blurb', t.blurb);
+      expect(t.keyIdeas.length, w + ' keyIdeas 3-6').toBeGreaterThanOrEqual(3);
+      expect(t.keyIdeas.length, w + ' keyIdeas 3-6').toBeLessThanOrEqual(6);
+      t.keyIdeas.forEach((k, i) => checkMd(`${w} idea ${i}`, k.md));
+      expect(t.api.length, w + ' api 5-12').toBeGreaterThanOrEqual(5);
+      expect(t.api.length, w + ' api 5-12').toBeLessThanOrEqual(12);
+      t.api.forEach((a, i) => checkMd(`${w} api ${i}`, a.use));
+      for (const f of t.formulas ?? []) {
+        try {
+          assertTeX(f.tex, true);
+        } catch (e) {
+          throw new Error(`${w} formula ${f.name}: ${(e as Error).message}`);
+        }
+        checkMd(`${w} formula note`, f.note);
+      }
+      expect(t.snippets.length, w + ' snippets').toBeGreaterThanOrEqual(1);
+      for (const sn of t.snippets) {
+        const lang = sn.lang ?? 'gdscript';
+        if (lang === 'gdscript') {
+          expect(godot3Isms(sn.code), `${w} ${sn.title}: Godot 3 idioms`).toEqual([]);
+          expect(/^ {2,}\S/m.test(sn.code), `${w} ${sn.title}: indent GDScript with tabs (use gd\`\`)`).toBe(false);
+        }
+        if (lang === 'shader') expect(shaderIsms(sn.code), `${w} ${sn.title}`).toEqual([]);
+      }
+      const fails = [...gdFailures.entries()].filter(([f]) => (gdFiles.get(f) ?? '').startsWith(`topic ${t.id} `));
+      expect(fails.map(([f, e]) => `${gdFiles.get(f)}: ${e}`), w + ' gdparse').toEqual([]);
+      expect(t.pitfalls.length, w + ' pitfalls').toBeGreaterThanOrEqual(2);
+      t.pitfalls.forEach((p, i) => checkMd(`${w} pitfall ${i}`, p));
+      expect(t.lessons.length, w + ' lessons').toBeGreaterThanOrEqual(1);
+      for (const l of t.lessons) expect(findLesson(l), `${w}: unknown lesson ${l}`).toBeTruthy();
+      if (t.figure) {
+        const def = VIZ[t.figure.type];
+        expect(def, `${w}: unknown figure ${t.figure.type}`).toBeTruthy();
+        expect(def?.validate?.(t.figure) ?? null, `${w} figure params`).toBeNull();
+      }
     });
 });
