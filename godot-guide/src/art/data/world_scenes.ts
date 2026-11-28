@@ -3,8 +3,10 @@
 // Cast shadows are drawn by darkening the ground along its ramp, as a shadow layer would in Godot.
 import type { RGBAImage } from '../types';
 import { Img, blit, toRGBA } from './lib';
-import { Sheet, T, TERRAIN, castShadow, shadePx } from './world_lib';
+import { A, CR, GD, Sheet, T, TC, TERRAIN, castShadow, shadePx } from './world_lib';
 import { overworldSheet } from './world_overworld';
+import { dungeonSheet } from './world_dungeon';
+import { darker, lighter, bayer } from './lib';
 
 export const SCENE_W = 320, SCENE_H = 180;
 
@@ -169,5 +171,90 @@ export function demoField(): RGBAImage {
   sc.prop(160, () => sc.blockAt(ow, [['log_l', 'log_r']], 50, 145));
   sc.shadow(158, 172, 15, 4);
   sc.prop(174, () => sc.blockAt(ow, [['boulder_tl', 'boulder_tr'], ['boulder_bl', 'boulder_br']], 138, 144));
+  return sc.rgba();
+}
+
+// ======================================================================================== dungeon
+/** Lighting pass: shift every pixel along its ramp by the light reaching it (torches, crystals). */
+function lightPass(img: Img, lights: [number, number, number][], ambient = -1.3, emissive: Set<number> = new Set()) {
+  for (let y = 0; y < img.h; y++)
+    for (let x = 0; x < img.w; x++) {
+      const c = img.get(x, y);
+      if (!c || emissive.has(c)) continue;
+      let l = ambient;
+      for (const [lx, ly, r] of lights) {
+        const d = Math.hypot(x - lx, (y - ly) * 1.15) / r;
+        if (d < 1) l += (1 - d * d) * 1.8;
+      }
+      // whole ramp steps with a narrow dithered band at each transition
+      const v = Math.max(-2, Math.min(1, l));
+      const band = (t: number) => (t < -0.15 ? 1 : t > 0.15 ? 0 : bayer(x, y) < 0.5 - t / 0.3 ? 1 : 0);
+      const steps = v < -1 ? 1 + band(v + 1) : band(v);
+      if (steps > 0) img.set(x, y, darker(c, steps));
+      else if (v > 0.85 && bayer(x, y) < 0.5) img.set(x, y, lighter(c, 1));
+    }
+}
+/** A crystal-ruin chamber: carved walls with torches and runes, a sealed floor, a pit, pillars and crystals. */
+export function demoDungeon(): RGBAImage {
+  const dg = dungeonSheet();
+  const sc = new Scene();
+  const COLS = 20, ROWS = 12;
+  const floors = ['floor', 'floor', 'floor2', 'floor', 'floor4', 'floor', 'floor3', 'floor2', 'floor', 'floor_cracked', 'floor', 'floor4'];
+  for (let y = 0; y < ROWS; y++)
+    for (let x = 0; x < COLS; x++) {
+      let n = pick(floors, x, y);
+      if (y === 3) n = 'floor_shadow';
+      sc.tile(dg, n, x, y);
+    }
+  // walls: back wall (rows 0-1 top, row 2 face), side walls (2 columns), front wall (row 11)
+  for (let x = 0; x < COLS; x++) {
+    sc.tile(dg, 'wall_top_c', x, 0);
+    sc.tile(dg, x < 2 || x > 17 ? 'wall_top_c' : 'wall_top_b', x, 1);
+    sc.tile(dg, x < 2 || x > 17 ? 'wall_top_c' : 'wall_top_t', x, 11);
+  }
+  for (let y = 2; y < 11; y++) {
+    sc.tile(dg, 'wall_top_c', 0, y);
+    sc.tile(dg, 'wall_top_r', 1, y);
+    sc.tile(dg, 'wall_top_l', 18, y);
+    sc.tile(dg, 'wall_top_c', 19, y);
+  }
+  sc.tile(dg, 'wall_inner_br', 1, 1);
+  sc.tile(dg, 'wall_inner_bl', 18, 1);
+  sc.tile(dg, 'wall_inner_tr', 1, 11);
+  sc.tile(dg, 'wall_inner_tl', 18, 11);
+  const face = ['wall_face_l', 'wall_face', 'wall_face', 'torch', 'wall_face', 'wall_face_rune', 'wall_face', 'door_open', 'wall_face', 'wall_face_vein', 'wall_face', 'torch', 'wall_face', 'wall_face_cracked', 'wall_face', 'wall_face_r'];
+  face.forEach((n, i) => sc.tile(dg, n, 2 + i, 2));
+  // the seal in the middle with veins running to it
+  sc.blockAt(dg, [['seal_tl', 'seal_tr'], ['seal_bl', 'seal_br']], 9 * T, 6 * T);
+  for (const x of [5, 6, 7, 8]) sc.tile(dg, 'floor_vein', x, 7);
+  for (const y of [4, 5]) sc.tile(dg, 'floor_vein_v', 9, y);
+  // pit at the right
+  sc.blockAt(dg, [['pit_tl', 'pit_t', 'pit_tr'], ['pit_l', 'pit_c', 'pit_r'], ['pit_bl', 'pit_b', 'pit_br']], 13 * T, 7 * T);
+  sc.tile(dg, 'spikes_up', 3, 9);
+  sc.tile(dg, 'spikes_down', 4, 9);
+  sc.tile(dg, 'spikes_up', 5, 9);
+  sc.tile(dg, 'plate_down', 12, 4);
+  // props
+  const prop = (name: string | string[][], x: number, y: number, sh = 6) => {
+    const rows = typeof name === 'string' ? [[name]] : name;
+    sc.shadow(x + 3, y - 1, sh, 2.5);
+    sc.prop(y, () => sc.blockAt(dg, rows, x - 8, y - rows.length * T));
+  };
+  prop([['pillar_top'], ['pillar_base']], 72, 92, 7);
+  prop([['pillar_top'], ['pillar_base']], 232, 92, 7);
+  prop([['pillar_broken_top'], ['pillar_broken_base']], 72, 168, 7);
+  prop('crystal_cluster', 42, 76);
+  prop('crystal_small', 54, 82, 4);
+  prop('crystal_cluster', 276, 152);
+  prop('crystal_small', 262, 160, 4);
+  prop('rubble', 252, 76);
+  prop('brazier', 120, 150);
+  prop('brazier', 200, 150);
+  sc.flush();
+  const glow = new Set<number>([...CR, ...TC.slice(2), ...GD.slice(2), A[4]]);
+  lightPass(sc.img, [
+    [8 + 5 * T, 2 * T + 6, 52], [8 + 13 * T, 2 * T + 6, 52], [160, 112, 54], [120, 140, 40], [200, 140, 40],
+    [42, 70, 34], [276, 146, 34], [8 + 7 * T, 2 * T + 8, 30], [8 + 11 * T, 2 * T + 8, 26],
+  ], -1.3, glow);
   return sc.rgba();
 }

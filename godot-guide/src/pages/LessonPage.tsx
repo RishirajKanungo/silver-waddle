@@ -1,12 +1,19 @@
 // A lesson: prose, figures and checkpoints. Content after a checkpoint opens once you attempt it
 // (right or wrong). Attempting before reading the answer is what makes it stick.
-import { useEffect, useRef, useState } from 'react';
+// Presentation: a pixel banner and quest log on top, a lesson map rail at the side, each cell marked by
+// its kind (reading, playing, doing, checking), and a "Lesson clear" victory panel at the end.
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Lesson, Module } from '../content/types';
 import { CellView, isGate, type CellCtx } from '../ui/Cells';
 import { progress } from '../progress/store';
 import { useProgress } from '../ui/hooks';
-import { QUESTIONS, moduleNumber, nextLesson } from '../content';
-import { Md } from '../ui/Markup';
+import { QUESTIONS, nextLesson } from '../content';
+import { LessonHero } from '../ui/lesson/LessonHero';
+import { LessonMap } from '../ui/lesson/LessonMap';
+import { LessonClear } from '../ui/lesson/LessonClear';
+import { PixelIcon, cellMeta } from '../ui/lesson/PixelIcon';
+import { iconUri } from '../ui/lesson/icons';
+import '../ui/lesson/lesson.css';
 
 export function LessonPage({ lesson, module, index }: { lesson: Lesson; module: Module; index: number }) {
   useProgress();
@@ -22,6 +29,7 @@ export function LessonPage({ lesson, module, index }: { lesson: Lesson; module: 
     },
   };
   const completed = progress.lessonDone(lesson.id);
+  const completedAtOpen = useRef(completed).current;
   let visible = lesson.cells.length;
   if (!completed)
     for (let i = 0; i < lesson.cells.length; i++) {
@@ -30,6 +38,13 @@ export function LessonPage({ lesson, module, index }: { lesson: Lesson; module: 
         break;
       }
     }
+  // cells that just unlocked play a short reveal (see .cell.reveal in lesson.css)
+  const shown = useRef(visible);
+  const revealFrom = useRef(Infinity);
+  if (visible > shown.current) {
+    revealFrom.current = shown.current;
+    shown.current = visible;
+  }
   const gates = lesson.cells.map((c, i) => (isGate(c) ? i : -1)).filter((i) => i >= 0);
   const gatesDone = gates.filter((i) => ctx.isDone(i)).length;
   const allDone = gates.every((i) => ctx.isDone(i) || skipped.has(i)) && visible >= lesson.cells.length;
@@ -48,68 +63,52 @@ export function LessonPage({ lesson, module, index }: { lesson: Lesson; module: 
   const isLastOfModule = index === module.lessons.length - 1;
   return (
     <article className="lesson">
-      <header className="lesson-head">
-        <a className="crumb" href={'#m-' + module.id}>
-          Module {moduleNumber(module.id)} · {module.title}
-        </a>
-        <h1>
-          <span className="lesson-num">
-            {moduleNumber(module.id)}.{index + 1}
-          </span>{' '}
-          {lesson.title}
-        </h1>
-        <div className="lesson-meta">
-          <span>~{lesson.minutes} min</span>
-          <span>
-            {gatesDone}/{gates.length} checkpoints
-          </span>
-          {completed && <span className="status-pill s-solved">completed</span>}
+      <LessonHero lesson={lesson} module={module} index={index} gates={gates.length} gatesDone={gatesDone} completed={completed} />
+      <div className="lesson-body">
+        <LessonMap cells={lesson.cells} visible={visible} isDone={ctx.isDone} skipped={skipped} />
+        <div className="lesson-main">
+          <div className="cells">
+            {lesson.cells.slice(0, visible).map((c, i) => {
+              const m = cellMeta(c);
+              const gate = isGate(c);
+              const rev = i >= revealFrom.current;
+              const style = { '--cell-icon': iconUri(m.icon), ...(rev ? { animationDelay: `${Math.min(i - revealFrom.current, 6) * 70}ms` } : {}) } as CSSProperties;
+              return (
+                <section key={i} className={'cell k-' + c.kind + ' f-' + m.family + (gate ? ' gate' : '') + (gate && ctx.isDone(i) ? ' done' : '') + (rev ? ' reveal' : '')} data-cell={i} style={style}>
+                  {(c.kind === 'viz' || c.kind === 'assets') && (
+                    <div className="cell-tab" aria-hidden="true">
+                      <PixelIcon name={m.icon} scale={2} />
+                      {c.kind === 'viz' ? 'Play' : 'Assets'}
+                    </div>
+                  )}
+                  <CellView cell={c} i={i} ctx={ctx} />
+                </section>
+              );
+            })}
+          </div>
+          {visible < lesson.cells.length && (
+            <div className="locked">
+              <PixelIcon name="lock" scale={2} />
+              <span>The rest of the lesson opens after this checkpoint.</span>
+              <button className="link" onClick={() => setSkipped(new Set([...skipped, visible - 1]))}>
+                Skip it
+              </button>
+            </div>
+          )}
+          {(allDone || completed) && (
+            <LessonClear
+              lesson={lesson}
+              module={module}
+              gates={gates.length}
+              gatesDone={gatesDone}
+              isLastOfModule={isLastOfModule}
+              questions={QUESTIONS.filter((q) => q.module === module.id).length}
+              next={next}
+              fresh={!completedAtOpen}
+            />
+          )}
         </div>
-        <div className="objectives">
-          <div className="objectives-k">After this lesson you can</div>
-          <ul>
-            {lesson.objectives.map((o, i) => (
-              <li key={i}>
-                <Md text={o} inlineOnly />
-              </li>
-            ))}
-          </ul>
-        </div>
-      </header>
-      <div className="cells">
-        {lesson.cells.slice(0, visible).map((c, i) => (
-          <section key={i} className={'cell k-' + c.kind + (isGate(c) ? ' gate' : '') + (isGate(c) && ctx.isDone(i) ? ' done' : '')} data-cell={i}>
-            <CellView cell={c} i={i} ctx={ctx} />
-          </section>
-        ))}
       </div>
-      {visible < lesson.cells.length && (
-        <div className="locked">
-          <span>The rest of the lesson opens after this checkpoint.</span>
-          <button className="link" onClick={() => setSkipped(new Set([...skipped, visible - 1]))}>
-            Skip it
-          </button>
-        </div>
-      )}
-      {(allDone || completed) && (
-        <footer className="lesson-end">
-          <div>
-            <b>Lesson complete.</b> {lesson.cards.length} review cards were added to your queue{isLastOfModule ? ', along with this module’s design questions' : ''}. They come back on a schedule that adapts to how well you recall them.
-          </div>
-          <div className="row gap">
-            {isLastOfModule && (
-              <a className="btn" href={'#ps-' + module.id}>
-                Problem set {moduleNumber(module.id)} ({module.problems.length} problems)
-              </a>
-            )}
-            {next && (
-              <a className="btn primary" href={'#l-' + next.lesson.id}>
-                Next: {moduleNumber(next.module.id)}.{next.index + 1} {next.lesson.title}
-              </a>
-            )}
-          </div>
-        </footer>
-      )}
     </article>
   );
 }

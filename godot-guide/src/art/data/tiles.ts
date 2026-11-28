@@ -6,6 +6,7 @@ import type { ArtModule, SheetDef } from '../types';
 import { C, Img, RAMPS, ballShade, bayer, blit, ellipse, hash2, line, outline, poly, rect, rng, tnoise, toRGBA, hline, vline } from './lib';
 import { sparkle } from './poses';
 import { OVERWORLD_NOTES, overworldSheet } from './world_overworld';
+import { DUNGEON_NOTES, dungeonSheet } from './world_dungeon';
 import { Sheet as WSheet } from './world_lib';
 
 const T = 16;
@@ -387,7 +388,7 @@ function sheetEntry(id: string, title: string, file: string, make: () => Sheet |
 export const ART: ArtModule = {
   sheets: [
     sheetEntry('tiles_overworld', 'Overworld tiles', 'assets/tiles/overworld.png', overworldSheet, OVERWORLD_NOTES),
-    sheetEntry('tiles_dungeon', 'Dungeon tiles', 'assets/tiles/dungeon.png', dungeon, 'Stone dungeon: floors, a 3×3 wall-top block with inner corners and a brick face row, a 3×3 pit, doors, spikes and pressure plates (two states each) and a 2-frame torch (torch, torch_f2: about 6 fps). Spikes toggle between spikes_down and spikes_up.'),
+    sheetEntry('tiles_dungeon', 'Dungeon tiles (crystal ruins)', 'assets/tiles/dungeon.png', dungeonSheet, DUNGEON_NOTES),
     sheetEntry('tiles_platform', 'Platformer tiles (side view)', 'assets/tiles/platform.png', platform, 'Side view: grassy ground tops and fill with edges, one-way platforms (enable one-way collision on those tiles), a ladder, spikes, a crate and background bricks for a parallax or background layer.'),
   ],
 };

@@ -51,6 +51,10 @@ interface PlateOpts {
   dark?: number;
   vines?: number[];
   flowers?: P2[];
+  /** carved lines that never glow (seams, fluting, knuckles), S = 1 coordinates */
+  grooves?: P2[][];
+  /** lichen specks on the surface (concept scale) */
+  lichen?: boolean;
 }
 
 /** Draw one stone plate (polygon in S = 1 coordinates) into its own outlined layer. */
@@ -116,6 +120,22 @@ function plate(S: number, W: number, pts: P2[], runeGlow: number, o: PlateOpts =
         if (out.get(x, y + 1) > ST[1]) out.set(x, y + 1, ST[3]);
       }
   }
+  // carved grooves: a dark cut with a lit lip below-right
+  for (const r of o.grooves ?? []) {
+    for (let i = 0; i + 1 < r.length; i++)
+      for (const [x, y] of linePts(r[i][0] * S, r[i][1] * S, r[i + 1][0] * S, r[i + 1][1] * S)) {
+        if (!out.get(x, y) || out.get(x, y) === ST[0]) continue;
+        out.set(x, y, ST[1]);
+        if (S > 1 && out.get(x + 1, y + 1) > ST[1]) out.set(x + 1, y + 1, ST[3]);
+      }
+  }
+  if (o.lichen && S > 1)
+    out.each((x, y, c) => {
+      if (c === ST[2] || c === ST[3]) {
+        const n = tfbm(x, y, W, 5, seed + 17, 2);
+        if (n > 0.66) out.set(x, y, n > 0.72 && (x + y) & 1 ? MO[3] : MO[2]);
+      }
+    });
   // runes: carved grooves that fill with core light
   for (const r of o.runes ?? []) {
     for (let i = 0; i + 1 < r.length; i++) {
@@ -253,52 +273,52 @@ export function golem(p: GolemPose, S = 1): Img {
   const rg = p.runes ?? 0;
   const drift = p.drift ?? 0;
   const det = !!p.detail;
-  const put = (L: Img, ox = 0, oy = 0) => blit(img, L, Math.round(ox * S), Math.round(oy * S));
+  const put = (L: Img) => blit(img, L, 0, 0);
   const T = (pts: P2[], ddx = 0, ddy = 0) => shiftP(pts, dx + ddx, bob + ddy);
+  const side = <X,>(s0: -1 | 1, left: X, right: X) => (s0 < 0 ? left : right);
 
-  // ---- legs: stubby pillars with heavy feet (they stay planted; the torso bobs)
-  const leg = (side: -1 | 1, lift: number) => {
-    const pts: P2[] = [[16, 34], [22, 34], [22.5, 41], [15.5, 41]];
-    const foot: P2[] = [[14, 40], [24, 40], [24.5, 46], [13.5, 46]];
-    const P = side < 0 ? pts : mir(pts), F = side < 0 ? foot : mir(foot);
-    put(plate(S, W, shiftP(P, dx, -lift), 0, { seed: 30 + side, dark: 0.4 }));
-    put(plate(S, W, shiftP(F, dx, -lift), rg, { seed: 40 + side, moss: lift ? 0 : 0.8, runes: [side < 0 ? [[16, 43], [21, 43]] : [[27, 43], [32, 43]]].map((r) => shiftP(r as P2[], dx, -lift)) }));
+  // ---- legs: broken column drums with heavy plinth feet; they stay planted while the torso bobs
+  const leg = (sd: -1 | 1, lift: number) => {
+    const col: P2[] = [[16, 33], [22.5, 33], [22, 41], [16.5, 41]];
+    const foot: P2[] = [[14, 40], [24.5, 40], [25, 46], [13.5, 46]];
+    const flute: P2[][] = [[[18, 34], [18, 40]], [[20.5, 34], [20.5, 40]]];
+    const m = (q: P2[]) => shiftP(sd < 0 ? q : mir(q), dx, -lift);
+    put(plate(S, W, m(col), 0, { seed: 30 + sd, dark: 0.35, grooves: flute.map(m), lichen: det }));
+    put(plate(S, W, m(foot), rg, { seed: 40 + sd, moss: lift ? 0 : 0.8, runes: [m([[16, 43.5], [22, 43.5]])], lichen: det }));
   };
   leg(-1, p.legL ?? 0);
   leg(1, p.legR ?? 0);
 
-  // ---- waist block with a belt of runes
-  put(plate(S, W, T([[17, 29], [31, 29], [30, 35], [18, 35]]), rg, { seed: 5, dark: 0.3, runes: [T([[19, 32], [21, 32], [22, 33], [26, 33], [27, 32], [29, 32]])] }));
+  // ---- waist: a lintel stone with a belt of runes
+  put(plate(S, W, T([[16.5, 29], [31.5, 29], [30, 35], [18, 35]]), rg, { seed: 5, dark: 0.3, runes: [T([[19, 32], [21, 32], [22, 33], [26, 33], [27, 32], [29, 32]])], lichen: det }));
 
-  // ---- arms: shoulder -> upper arm -> forearm -> fist, segments floating apart
+  // ---- arms: shoulder -> upper arm -> forearm -> fist, segments floating apart on the core's light
   const lf = p.lf ?? REST_L, rf = p.rf ?? REST_R;
   const raised = (f: P2) => f[1] < 20;
-  const armParts = (side: -1 | 1, f: P2) => {
-    const sh: P2 = [side < 0 ? 8 - drift : 40 + drift, 15 + bob];
+  const armParts = (sd: -1 | 1, f: P2) => {
+    const sh: P2 = [side(sd, 8 - drift, 40 + drift), 15 + bob];
     const fx = f[0] + dx, fy = f[1] + (raised(f) ? 0 : bob * 0.5);
     const ang = Math.atan2(fy - sh[1], fx - sh[0]);
     const at = (t: number): P2 => [sh[0] + (fx - sh[0]) * t + dx * (1 - t), sh[1] + (fy - sh[1]) * t];
-    const g = 1 + drift * 0.6; // gap between segments
+    const g = 1 + drift * 0.6;
     const ua = at(0.3), fa = at(0.64);
     const out: Img[] = [];
-    out.push(plate(S, W, block([ua[0] - Math.cos(ang) * g * 0.5, ua[1] - Math.sin(ang) * g * 0.5], 6, 7, ang - Math.PI / 2, 2), 0, { seed: 50 + side }));
-    out.push(plate(S, W, block(fa, 8, 9, ang - Math.PI / 2, 2.5), rg, { seed: 60 + side, moss: raised(f) ? 0 : 0.6, runes: [[[fa[0] - 1.5, fa[1] - 2], [fa[0], fa[1]], [fa[0] - 1.5, fa[1] + 2]].map(([x, y]) => [side < 0 ? x : x + 3 - 3, y] as P2)] }));
-    // fist: a big knuckled block
-    const fist = block([fx, fy + g * 0.3], 10, 8, 0, 2.5);
-    const fl = plate(S, W, fist, rg, { seed: 70 + side, dark: 0.2, moss: raised(f) ? 0.7 : 0 });
-    // knuckle grooves
-    for (let k = -1; k <= 1; k++) {
-      const kx = Math.round((fx + k * 3 + (side < 0 ? 0.5 : -0.5)) * S), ky = Math.round((fy + 1) * S);
-      for (let j = 0; j < 3 * S; j++) if (fl.get(kx, ky + j) && fl.get(kx, ky + j) !== ST[0]) fl.set(kx, ky + j, ST[1]);
-    }
-    out.push(fl);
-    // binding light in the gaps (the core's magic holds the plates together)
+    out.push(plate(S, W, block([ua[0] - Math.cos(ang) * g * 0.5, ua[1] - Math.sin(ang) * g * 0.5], 6, 7, ang - Math.PI / 2, 2), 0, { seed: 50 + sd, dark: 0.2 }));
+    // forearm: a heavy bracer stone with a chevron rune
+    const fr: P2[] = [[fa[0] - 1.5 * sd, fa[1] - 2], [fa[0] + 0.5 * sd, fa[1]], [fa[0] - 1.5 * sd, fa[1] + 2]];
+    out.push(plate(S, W, block(fa, 8, 9, ang - Math.PI / 2, 2.5), rg, { seed: 60 + sd, moss: raised(f) ? 0 : 0.6, runes: [fr], lichen: det }));
+    // fist: knuckles towards the camera, a thumb on the inner side
+    const cy = fy + g * 0.3;
+    const fist = block([fx, cy], 10, 8, 0, 1.6);
+    const kn: P2[][] = [[[fx - 4, cy - 0.5], [fx + 4, cy - 0.5]], [[fx - 1.7, cy], [fx - 1.7, cy + 3.5]], [[fx + 0.8, cy], [fx + 0.8, cy + 3.5]], [[fx + 3.2, cy], [fx + 3.2, cy + 3.5]]];
+    if (sd > 0) for (const k of kn) for (const q of k) q[0] = 2 * fx - q[0] - 0.5;
+    out.push(plate(S, W, fist, rg, { seed: 70 + sd, dark: 0.1, moss: raised(f) ? 0.7 : 0, grooves: kn, lichen: det }));
+    const thumb = block([fx - sd * 5.2, cy - 1], 3, 4, 0, 1);
+    out.push(plate(S, W, thumb, 0, { seed: 80 + sd }));
     const glow = (t: number) => {
-      const q = at(t);
-      const x = Math.round(q[0] * S), y = Math.round(q[1] * S);
       if (p.core === 0) return;
-      const c = rg >= 2 ? K[4] : K[3];
-      return { x, y, c };
+      const q = at(t);
+      return { x: Math.round(q[0] * S), y: Math.round(q[1] * S), c: rg >= 2 ? K[4] : K[3] };
     };
     return { parts: out, seams: [glow(0.16), glow(0.48), glow(0.82)] };
   };
@@ -307,84 +327,114 @@ export function golem(p: GolemPose, S = 1): Img {
     for (const L of A.parts) put(L);
   };
   const seamLights = () => {
-    for (const s of [...LA.seams, ...RA.seams]) if (s && !img.get(s.x, s.y)) {
-      img.set(s.x, s.y, s.c);
-      if (S > 1) img.set(s.x + 1, s.y, K[2]);
+    for (const s0 of [...LA.seams, ...RA.seams]) if (s0 && !img.get(s0.x, s0.y)) {
+      img.set(s0.x, s0.y, s0.c);
+      if (S > 1) img.set(s0.x + 1, s0.y, K[2]);
     }
   };
-  // raised arms go behind the shoulders, hanging arms in front of the torso
   if (raised(lf)) drawArm(LA);
   if (raised(rf)) drawArm(RA);
 
-  // ---- torso: a cavity framed by chest plates, with the core floating inside
-  const cav: P2[] = [[24, 13.5], [29.5, 19], [29, 26], [24, 28.5], [19, 26], [18.5, 19]];
+  // ---- torso: a ruined archway of stones; the core floats in the arch
+  const AC: P2 = [24, 19.5]; // arch centre
+  const AR = 5.6;
+  const arc = (a0: number, a1: number, r: number, n = 6): P2[] => Array.from({ length: n + 1 }, (_, i) => {
+    const a = a0 + ((a1 - a0) * i) / n;
+    return [AC[0] + Math.cos(a) * r, AC[1] + Math.sin(a) * r] as P2;
+  });
+  const cav: P2[] = [...arc(Math.PI, 2 * Math.PI, AR, 10), [29.6, 27.5], [24, 29], [18.4, 27.5]];
   const cavL = new Img(W, W);
   poly(cavL, T(cav).map(([x, y]) => [x * S, y * S] as P2), GLOW_SLOT);
   blit(img, cavL, 0, 0);
-  // back rim of the cavity (darker stone seen through the opening)
-  const ccx = Math.round((24 + dx) * S), ccy = Math.round((21 + bob + (p.coreDy ?? 0)) * S);
+  const ccx = Math.round((24 + dx) * S), ccy = Math.round((21.5 + bob + (p.coreDy ?? 0)) * S);
   drawCore(img, S, ccx, ccy, p.core ?? 1);
-  // little rocks orbiting the core
   if ((p.core ?? 1) > 0) {
-    for (const [ox, oy] of [[-5, -5], [5, 4]] as P2[]) {
+    for (const [ox, oy] of [[-5, -4], [4, 5]] as P2[]) {
       const x = ccx + ox * S, y = ccy + oy * S;
       img.set(x, y, ST[3]);
       img.set(x + 1, y, ST[2]);
       if (S > 1) {
         img.set(x, y + 1, ST[2]);
         img.set(x + 1, y + 1, ST[1]);
+        img.set(x, y - 1, ST[4]);
       }
     }
   }
-  const chestL: P2[] = [[11, 13], [21, 11], [19, 15.5], [17.5, 20], [18, 26.5], [20.5, 29.5], [16, 30], [12, 22]];
-  put(plate(S, W, T(chestL, -drift * 0.5), rg, { seed: 11, moss: 0.9, flowers: [[13, 13.3]], vines: [12], seams: det, runes: [T([[14, 17], [16, 19], [14, 21], [15, 25]], -drift * 0.5)] }));
-  put(plate(S, W, T(mir(chestL), drift * 0.5), rg, { seed: 12, moss: 0.9, vines: [36], seams: det, runes: [T([[34, 17], [32, 19], [34, 21], [33, 25]], drift * 0.5)] }));
+  // chest plates: the arch's two springers, their inner edge following the arch
+  const chestL: P2[] = [[11, 13], [20.5, 10.5], ...arc(-Math.PI * 0.62, -Math.PI, AR + 0.2, 4), [18.3, 27], [20.5, 29.6], [16, 30], [12, 22]];
+  const vous = (sd: -1 | 1): P2[][] => [-0.82, -0.94].map((t) => {
+    const a = sd < 0 ? Math.PI * (1 + t + 1) : -Math.PI * (t + 1) + Math.PI;
+    void a;
+    const ang = sd < 0 ? Math.PI * (2 + t) : -Math.PI * (1 + t);
+    return [[AC[0] + Math.cos(ang) * (AR + 0.5), AC[1] + Math.sin(ang) * (AR + 0.5)], [AC[0] + Math.cos(ang) * (AR + 5), AC[1] + Math.sin(ang) * (AR + 5)]] as P2[];
+  });
+  put(plate(S, W, T(chestL, -drift * 0.5), rg, { seed: 11, moss: 0.9, flowers: [[13, 13.3]], vines: [12], seams: det, grooves: vous(-1).map((g) => T(g, -drift * 0.5)), lichen: det, runes: [T([[14, 18], [16, 20], [14, 22], [15, 26]], -drift * 0.5)] }));
+  put(plate(S, W, T(mir(chestL), drift * 0.5), rg, { seed: 12, moss: 0.9, vines: [36], seams: det, grooves: vous(1).map((g) => T(g, drift * 0.5)), lichen: det, runes: [T([[34, 18], [32, 20], [34, 22], [33, 26]], drift * 0.5)] }));
   put(plate(S, W, T([[19.5, 28.5], [28.5, 28.5], [27.5, 31], [20.5, 31]]), 0, { seed: 13, dark: 0.5 }));
 
-  // ---- head: a carved stone block with a glowing visor slit, sunk between the shoulders
+  // ---- head: a carved stone mask with a broken crest and a glowing visor, sunk between the shoulders
   const hd = p.head ?? [0, 0];
   const hx = hd[0], hy = hd[1] - drift;
-  const headPts: P2[] = [[19, 2.5], [29, 2.5], [30.5, 5], [30, 12.5], [18, 12.5], [17.5, 5]];
-  const H = plate(S, W, T(headPts, hx, hy), rg >= 2 ? rg : 0, { seed: 21, moss: 1.3, flowers: [[27, 4.3]], seams: false, runes: [T([[23, 4.5], [24, 3.5], [25, 4.5]], hx, hy)] });
-  // brow ridge and visor
-  const vy = Math.round((7 + bob + hy) * S), vx0 = Math.round((19.5 + dx + hx) * S), vx1 = Math.round((28.5 + dx + hx) * S);
-  for (let x = vx0 - S; x <= vx1 + S; x++) for (let j = 0; j < S; j++) if (H.get(x, vy - S + j)) H.set(x, vy - S + j, ST[1]);
+  const headPts: P2[] = [[19, 3.5], [29, 3.5], [30.5, 6], [31, 8.5], [30, 13], [18, 13], [17, 8.5], [17.5, 6]];
+  // horns sweeping out from the temples; the right one snapped off long ago
+  const hornL: P2[] = [[18.6, 7], [15.6, 5.2], [14, 1.6], [17, 3.2], [19.6, 4.2]];
+  const hornR: P2[] = [[29, 4.2], [31.4, 3.2], [32.6, 4.4], [31.8, 6], [29.6, 7]];
+  put(plate(S, W, T(hornL, hx, hy), 0, { seed: 24 }));
+  put(plate(S, W, T(hornR, hx, hy), 0, { seed: 25 }));
+  const H = plate(S, W, T(headPts, hx, hy), rg >= 2 ? rg : 0, { seed: 21, moss: 1.2, flowers: [[26.5, 4.3]], lichen: det, runes: [T([[23, 5.6], [24, 4.6], [25, 5.6]], hx, hy)],
+    grooves: [T([[21.5, 11], [21.5, 12.4]], hx, hy), T([[24, 11], [24, 12.4]], hx, hy), T([[26.5, 11], [26.5, 12.4]], hx, hy), T([[24, 7.5], [24, 9.5]], hx, hy)] });
+  // brow ridge, and two deep-set eyes that burn with core light
+  const vy = Math.round((8 + bob + hy) * S);
+  for (let x = Math.round((18.5 + dx + hx) * S); x <= Math.round((29.5 + dx + hx) * S); x++) {
+    if (H.get(x, vy - S) && H.get(x, vy - S) !== ST[0]) H.set(x, vy - S, ST[4]);
+    if (S > 1 && H.get(x, vy - S + 1)) H.set(x, vy - S + 1, ST[3]);
+  }
   const eye = p.eye ?? 'calm';
-  for (let x = vx0; x <= vx1; x++)
-    for (let j = 0; j < S * 2; j++) {
-      const t = Math.abs(x - (vx0 + vx1) / 2) / ((vx1 - vx0) / 2);
-      let c: number;
-      if (eye === 'shut') c = j < S ? ST[0] : ST[1];
-      else if (eye === 'dim') c = j < S ? ST[0] : t < 0.5 ? K[1] : ST[0];
-      else if (eye === 'calm') c = j < S ? K[1] : t < 0.35 ? K[4] : K[3];
-      else if (eye === 'bright') c = j < S ? K[2] : t < 0.5 ? C.white : K[4];
-      else c = t < 0.7 ? C.white : K[4];
-      H.set(x, vy + j, c);
-    }
-  // jaw line under the visor
-  for (let x = vx0 + 2 * S; x <= vx1 - 2 * S; x += 2 * S) H.set(x, vy + 3 * S, ST[1]);
+  for (const ex of [20, 25.5]) {
+    const x0 = Math.round((ex + dx + hx) * S), w = 3 * S, h = 2 * S;
+    for (let j = 0; j < h; j++)
+      for (let i = 0; i < w; i++) {
+        const inner = i >= Math.floor(S / 2) && i < w - Math.ceil(S / 2) && j >= h - S - (S > 1 ? 1 : 0) && j < h;
+        let c: number = ST[0];
+        const centre = (ex < 24 ? i >= w - 2 * S : i < 2 * S) && j >= h - S;
+        if (eye === 'calm') c = centre ? (j === h - 1 && i % 2 ? K[3] : K[4]) : inner ? K[2] : ST[0];
+        else if (eye === 'bright') c = centre ? C.white : inner ? K[4] : K[1];
+        else if (eye === 'flare') c = centre || inner ? C.white : K[3];
+        else if (eye === 'dim') c = centre ? K[1] : ST[0];
+        else c = j === h - 1 ? ST[1] : ST[0];
+        H.set(x0 + i, vy + j, c);
+      }
+  }
   put(H);
-  // collar plate over the bottom of the head
-  put(plate(S, W, T([[17, 11.5], [31, 11.5], [29, 14.5], [19, 14.5]]), rg, { seed: 23, dark: 0.2 }));
+  // the keystone collar under the head
+  put(plate(S, W, T([[17, 11.8], [31, 11.8], [29.5, 14.5], [18.5, 14.5]]), rg, { seed: 23, dark: 0.2, lichen: det }));
+  put(plate(S, W, T([[21.6, 12.5], [26.4, 12.5], [25.6, 15.8], [22.4, 15.8]]), rg, { seed: 26, runes: [T([[24, 13.5], [24, 14.8]])] }));
 
-  // ---- shoulders: huge mossy pauldrons
+  // ---- shoulders: huge mossy pauldrons carved with a ring rune
   const pauldron: P2[] = [[1.5, 13], [3.5, 9], [9, 7.5], [15, 8.5], [18, 12], [17, 17], [11, 19.5], [4, 19]];
-  put(plate(S, W, T(pauldron, -drift), rg, { seed: 31, moss: 1.6, vines: [4, 8, 14], flowers: [[7, 7.6]], seams: det, runes: [T([[6, 13], [9, 11], [12, 13], [9, 15], [6, 13]], -drift)] }));
-  put(plate(S, W, T(mir(pauldron), drift), rg, { seed: 32, moss: 1.6, vines: [35, 41, 44], seams: det, runes: [T([[42, 13], [39, 11], [36, 13], [39, 15], [42, 13]], drift)] }));
+  put(plate(S, W, T(pauldron, -drift), rg, { seed: 31, moss: 1.6, vines: [4, 8, 14], flowers: [[7, 7.6]], seams: det, lichen: det, runes: [T([[6, 13], [9, 11], [12, 13], [9, 15], [6, 13]], -drift)] }));
+  put(plate(S, W, T(mir(pauldron), drift), rg, { seed: 32, moss: 1.6, vines: [35, 41, 44], flowers: det ? [[42, 8.6]] : [], seams: det, lichen: det, runes: [T([[42, 13], [39, 11], [36, 13], [39, 15], [42, 13]], drift)] }));
 
   if (!raised(lf)) drawArm(LA);
   if (!raised(rf)) drawArm(RA);
   seamLights();
 
-  let o = inkShadowEdge(img);
-  // rune bloom: a pixel of glow beside each lit rune (S = 2 only, so 48 px stays crisp)
-  if (rg >= 2 && S > 1) {
-    const src = o.clone();
+  // the core lights the inner faces of the arch around it
+  if ((p.core ?? 1) > 0) {
+    const lit = new Map<number, number>([[ST[1], K[1]], [ST[2], K[2]], [ST[3], K[3]], [ST[4], K[4]]]);
+    const reach = S;
+    const src = img.clone();
     src.each((x, y, c) => {
-      if (c !== K[3] && c !== C.white) return;
-      for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (src.get(x + ax, y + ay) === ST[2]) o.set(x + ax, y + ay, K[2]);
+      if (!lit.has(c)) return;
+      let near = 99;
+      for (let j = -reach - 1; j <= reach + 1; j++)
+        for (let i = -reach - 1; i <= reach + 1; i++) if (cavL.get(x + i, y + j) && Math.max(Math.abs(i), Math.abs(j)) < near) near = Math.max(Math.abs(i), Math.abs(j));
+      if (near > reach + 1) return;
+      // only faces that look towards the core (the arch's inner rim), not the stone hiding behind it
+      if (near <= 1 || (near === 2 && (x + y) & 1)) img.set(x, y, lit.get(c)!);
     });
   }
+  const o = inkShadowEdge(img);
   p.post?.(o, S);
   return o;
 }

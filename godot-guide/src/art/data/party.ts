@@ -3,6 +3,7 @@
 // Godot project icon. Built on the layered rig in ./party_rig.
 import type { ArtModule } from '../types';
 import { kaiMoves, kaiRig } from './party_kai';
+import { lyraMoves, lyraRig } from './party_lyra';
 import { partySheet } from './party_poses';
 
 const NOTE = 'One animation per row (4 columns, 32×32). Side animations face right: set flip_h for left. Pivot at the feet: origin (16, 30).';
@@ -10,5 +11,6 @@ const NOTE = 'One animation per row (4 columns, 32×32). Side animations face ri
 export const ART: ArtModule = {
   sheets: [
     partySheet('hero', 'Kai, the hero (sword)', 'assets/characters/kai.png', kaiRig, kaiMoves, `${NOTE} The broadsword rides on his back until he attacks, dashes or guards. Attacks are a 4-frame slash: wind-up, strike with a smear, follow-through, recover.`),
+    partySheet('mage', 'Lyra, the mage (staff)', 'assets/characters/lyra.png', lyraRig, lyraMoves, `${NOTE} The flower staff is always in hand. Attacks are a two-handed staff jab that sparks at the crystal flower.`),
   ],
 };

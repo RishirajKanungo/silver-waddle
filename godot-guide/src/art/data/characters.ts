@@ -538,8 +538,6 @@ const NOTE = 'One animation per row (4 columns, 32×32). Side animations face ri
 
 export const ART: ArtModule = {
   sheets: [
-    charSheet('hero', 'Kai, the hero (sword)', 'assets/characters/kai.png', kai, 'sword', `${NOTE} Attacks are a 4-frame sword slash: wind-up, strike with a smear, follow-through, recover.`),
-    charSheet('mage', 'Lyra, the mage (staff)', 'assets/characters/lyra.png', lyra, 'staff', `${NOTE} Attacks are a two-handed staff jab that sparks at the crystal; the staff is always in hand.`),
     charSheet('guard', 'Bram, the guard (shield and mace)', 'assets/characters/bram.png', bram, 'shield', `${NOTE} Attacks are a shield bash with an impact star; the shield stays on his left arm.`),
   ],
 };

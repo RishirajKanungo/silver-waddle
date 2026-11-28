@@ -1,5 +1,5 @@
 import { Component, useState, type ReactNode } from 'react';
-import type { Cell, Choice, CalloutTone, VizSpec } from '../content/types';
+import type { Cell, Choice, VizSpec } from '../content/types';
 import { Md, TeX } from './Markup';
 import { ProblemCard, answerPlaceholder } from './Problem';
 import { checkAnswer, answerTeX } from '../math/answer';
@@ -7,6 +7,7 @@ import { VIZ } from '../viz/registry';
 import { progress } from '../progress/store';
 import { CodeBlock, StepsBox, BuildBox } from './GameCells';
 import { AssetsPanel } from './Assets';
+import { Dialogue } from './lesson/Dialogue';
 
 export interface CellCtx {
   lessonId: string;
@@ -18,17 +19,6 @@ export interface CellCtx {
 /** Cells that must be attempted before the rest of the lesson is shown */
 export const isGate = (c: Cell) => ['check', 'numeric', 'derive', 'paper', 'steps', 'build', 'recall', 'explain'].includes(c.kind);
 
-const TONE: Record<CalloutTone, string> = {
-  definition: 'Definition',
-  theorem: 'Theorem',
-  intuition: 'Intuition',
-  example: 'Example',
-  warning: 'Common mistake',
-  design: 'Design note',
-  godot: 'In Godot',
-  remember: 'Remember',
-  notation: 'Notation',
-};
 
 export function CellView({ cell, i, ctx }: { cell: Cell; i: number; ctx: CellCtx }) {
   const done = () => ctx.done(i);
@@ -36,15 +26,7 @@ export function CellView({ cell, i, ctx }: { cell: Cell; i: number; ctx: CellCtx
     case 'text':
       return <Md text={cell.md} className="prose" />;
     case 'callout':
-      return (
-        <aside className={'callout c-' + cell.tone}>
-          <div className="callout-k">
-            {TONE[cell.tone]}
-            {cell.title ? <span className="callout-title"> · {cell.title}</span> : null}
-          </div>
-          <Md text={cell.md} />
-        </aside>
-      );
+      return <Dialogue tone={cell.tone} title={cell.title} md={cell.md} />;
     case 'viz':
       return <VizCell viz={cell.viz} caption={cell.caption} task={cell.task} />;
     case 'check':
