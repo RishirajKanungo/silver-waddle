@@ -151,7 +151,7 @@ function readme(sheets: SheetDef[], sounds: SoundDef[]) {
   L.push('- Characters have their pivot at the feet (`origin`). Set the `AnimatedSprite2D` offset to `-origin` (or `centered = false` and `offset = -origin`).');
   L.push('- Tilesets are 16×16 tiles, 16 per row. Create a `TileSet` with tile size 16×16 and add the PNG as an atlas source.');
   L.push('');
-  const kinds: [string, string][] = [['character', 'Party'], ['npc', 'People'], ['enemy', 'Enemies'], ['tileset', 'Tilesets'], ['object', 'Objects'], ['fx', 'Effects'], ['ui', 'Interface'], ['icon', 'Icons'], ['font', 'Font']];
+  const kinds: [string, string][] = [['character', 'Party'], ['npc', 'People'], ['enemy', 'Enemies'], ['tileset', 'Tilesets'], ['object', 'Objects'], ['fx', 'Effects'], ['ui', 'Interface'], ['icon', 'Icons'], ['font', 'Font'], ['portrait', 'Portraits'], ['art', 'Concept art and logo']];
   for (const [k, title] of kinds) {
     const list = sheets.filter((s) => s.kind === k);
     if (!list.length) continue;
