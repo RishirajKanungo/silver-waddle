@@ -5,6 +5,7 @@ import { SHEETS, drawFrame } from '../../art';
 import { TOPIC_LIST } from '../../content/topics';
 import { TopicIcon } from './TopicIcon';
 import { KIND_LABEL, PAGES, search, searchIndex, type Hit, type HitKind } from './searchIndex';
+import { installHandCursor } from './codexData';
 import './codex.css';
 
 const OPEN_EVENT = 'codex:search';
@@ -61,6 +62,7 @@ export function CommandPalette() {
   }, []);
   useEffect(() => {
     if (open) {
+      installHandCursor();
       searchIndex();
       requestAnimationFrame(() => input.current?.select());
       const prev = document.body.style.overflow;
@@ -76,7 +78,7 @@ export function CommandPalette() {
     if (q.trim()) return search(q);
     // empty query: the sections and the Codex topics
     const idx = searchIndex();
-    return [...idx.filter((h) => h.kind === 'page' && PAGES.some(([id]) => h.href === '#' + id)), ...idx.filter((h) => h.kind === 'topic')];
+    return [...idx.filter((h) => h.kind === 'topic'), ...idx.filter((h) => h.kind === 'page' && PAGES.some(([id]) => h.href === '#' + id))];
   }, [q, open]);
   useEffect(() => setActive(0), [q]);
   useEffect(() => {
@@ -139,7 +141,7 @@ export function CommandPalette() {
         </div>
         <ul className="cx-hits" id="cx-hits" role="listbox" ref={list} aria-label="Results">
           {hits.map((h, i) => {
-            const group = q.trim() ? '' : h.kind === 'page' ? 'Go to' : 'Codex topics';
+            const group = q.trim() ? '' : h.kind === 'page' ? 'Pages' : 'Codex topics';
             const head = group && group !== lastGroup ? group : '';
             lastGroup = group || lastGroup;
             return (
@@ -178,7 +180,7 @@ export function CommandPalette() {
             <kbd>Esc</kbd> close
           </span>
           <span className="grow" />
-          <span>{q.trim() ? `${hits.length}${hits.length >= 40 ? '+' : ''} results` : `${TOPIC_LIST.length} topics`}</span>
+          <span>{q.trim() ? `${hits.length}${hits.length >= 40 ? '+' : ''} results` : `${TOPIC_LIST.length} topics · type to search everything`}</span>
         </div>
       </div>
     </div>

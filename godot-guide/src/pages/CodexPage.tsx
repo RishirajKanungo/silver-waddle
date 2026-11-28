@@ -47,7 +47,7 @@ function TopicIndex() {
   return (
     <>
       <div className="cx-filter-row">
-        <input className="search cx-filter" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter topics, e.g. audio, raycast, AnimationPlayer" aria-label="Filter topics" />
+        <input className="search cx-filter" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter, e.g. audio, raycast, tween" aria-label="Filter topics" />
         <span className="small muted cx-count">
           {written} of {TOPIC_LIST.length} cards written
         </span>

@@ -12,7 +12,7 @@ const L5 = R5.leather;
 export const BRAM_HAIR = [L5[0], L5[0], L5[1], L5[2], L5[3]] as const;
 const T5 = R5.tan, M5 = R5.moss;
 /** tan skin lifted one step so the face reads against the dark beard; `9` is the pale scar */
-export const BRAM_SKIN = [T5[0], T5[1], T5[2], T5[3], R5.skin[3]] as const;
+export const BRAM_SKIN = [T5[0], T5[2], T5[3], T5[4], R5.skin[3]] as const;
 /** olive gambeson: moss one step darker */
 export const BRAM_CLOTH = [M5[0], M5[0], M5[1], M5[2], M5[3]] as const;
 export const BRAM_MATS = { hair: BRAM_HAIR, skin: BRAM_SKIN, a: BRAM_CLOTH, b: R5.terracotta, c: R5.leather, m: R5.steel, u: R5.gold, d: R5.stone };
@@ -221,12 +221,12 @@ export const bramRig: PartyRig = {
   },
   arms: {
     // the back (right) arm wears the huge iron gauntlet; the front arm carries the shield
-    back: { upper: R5.moss, lower: ST, hand: ST },
-    front: { upper: R5.moss, lower: ST, hand: R5.tan },
+    back: { upper: BRAM_CLOTH, lower: ST, hand: ST },
+    front: { upper: BRAM_CLOTH, lower: ST, hand: R5.tan },
   },
   skin: R5.tan,
   iris: R5.earth,
-  lid: R5.tan[2],
+  lid: T5[3],
   brow: BRAM_HAIR[1],
   weapon,
   offhand,

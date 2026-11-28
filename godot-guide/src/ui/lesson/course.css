@@ -1,0 +1,83 @@
+/* Course home and module pages: the title banner, the world map of the six regions, and each region's
+   trail of modules. Loaded after styles.css and lesson.css. */
+
+/* ---------- home hero ---------- */
+.home-hero { margin-bottom: 14px; }
+.hh-banner { position: relative; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--jw-ink); background: #2c7a3c; }
+.hh-stage canvas { width: 100%; }
+.hh-title {
+  position: absolute; left: 50%; top: 12px; transform: translateX(-50%); margin: 0; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 8px 18px 8px; background: rgba(20, 24, 51, 0.78); border: 2px solid var(--jw-border); border-radius: 7px; box-shadow: 0 0 0 1px var(--jw-ink);
+}
+.hh-sub { font-family: var(--pixel); font-size: 13px; font-weight: 400; letter-spacing: 0.08em; color: var(--jw-muted); text-transform: uppercase; text-shadow: 1px 1px 0 var(--jw-ink); white-space: nowrap; }
+.logo { display: block; image-rendering: pixelated; }
+.logo-fb { display: inline-flex; align-items: center; gap: 8px; }
+.logo-word {
+  font-family: var(--pixel); font-size: 34px; line-height: 1; letter-spacing: 0.02em; color: #ffd650;
+  background: linear-gradient(180deg, #fff6b4 0%, #ffd650 45%, #d8a020 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  filter: drop-shadow(2px 2px 0 #120d1c);
+}
+.home-hero .lede { margin: 14px 0 0; }
+.home .today { display: block; margin-bottom: 12px; }
+.tc-n { display: inline-flex; align-items: center; gap: 8px; }
+.tc-k { display: inline-flex; align-items: center; gap: 6px; }
+.tc-next { border-color: color-mix(in oklab, var(--px-gold) 50%, var(--line)); }
+
+/* ---------- world map ---------- */
+.worldmap { margin: 22px 0 6px; }
+.worldmap ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; position: relative; }
+.wm-item { position: relative; min-width: 0; }
+.wm-item + .wm-item::before {
+  content: ''; position: absolute; right: 100%; top: 32px; width: 10px; height: 0; border-top: 3px dotted color-mix(in oklab, var(--px-gold) 70%, var(--line));
+}
+.wm-node { display: flex; flex-direction: column; gap: 4px; color: var(--fg); padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); height: 100%; }
+.wm-node:hover { text-decoration: none; border-color: var(--accent); }
+.wm-thumb { border-radius: 5px; box-shadow: 0 0 0 1px var(--jw-ink); }
+.wm-thumb canvas { width: 100%; }
+.wm-k { font-family: var(--pixel); font-size: 13px; color: var(--muted); padding: 0 3px; line-height: 1.2; }
+.wm-t { font-size: 12.5px; font-weight: 600; line-height: 1.25; padding: 0 3px; min-height: 2.5em; }
+.wm-node .meter { margin: 2px 3px 3px; height: 5px; }
+.wm-item.here .wm-node { border-color: var(--px-gold); box-shadow: 0 0 0 1px var(--px-gold); }
+.wm-item.clear .wm-k::after { content: ' · clear'; color: var(--ok); }
+.wm-hand { position: absolute; left: -9px; top: 22px; z-index: 2; animation: lm-hand 0.8s steps(2, jump-none) infinite; }
+
+/* ---------- regions and module trails ---------- */
+.region { margin-top: 30px; scroll-margin-top: 70px; }
+.region-head { position: relative; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--jw-ink); }
+.region-stage canvas { width: 100%; }
+.region-plate { position: absolute; left: 12px; bottom: 10px; padding: 6px 14px 7px; display: flex; flex-direction: column; }
+.region-plate .part-num { font-family: var(--pixel); font-size: 13px; color: var(--jw-gold); text-shadow: 1px 1px 0 var(--jw-ink); }
+.region-plate h2 { margin: 0; font-size: 19px; color: #fff; text-shadow: 1px 1px 0 var(--jw-ink); }
+.region-blurb { margin: 10px 0 4px; color: var(--muted); font-size: 14px; max-width: 70ch; }
+.trail { list-style: none; margin: 6px 0 0; padding: 0 0 0 4px; position: relative; }
+.trail::before { content: ''; position: absolute; left: 21px; top: 22px; bottom: 22px; border-left: 3px dotted color-mix(in oklab, var(--px-gold) 55%, var(--line)); }
+.trail-row { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto 90px; gap: 14px; align-items: center; padding: 10px 6px 10px 0; color: var(--fg); border-bottom: 1px solid var(--line); }
+.trail-row:hover { text-decoration: none; background: var(--surface); }
+.trail-node {
+  position: relative; z-index: 1; width: 36px; height: 36px; display: grid; place-items: center; font-family: var(--pixel); font-size: 15px; color: var(--muted);
+  background: var(--surface); border: 2px solid var(--line); border-radius: 50%; box-shadow: 0 0 0 3px var(--bg);
+}
+.trail-item.active .trail-node { color: #fff; background: linear-gradient(180deg, var(--jw-top), var(--jw-bot)); border-color: var(--jw-border); }
+.trail-item.next .trail-node { border-color: var(--px-gold); box-shadow: 0 0 0 3px var(--bg), 0 0 0 5px color-mix(in oklab, var(--px-gold) 45%, transparent); }
+.trail-item.done .trail-node { background: color-mix(in oklab, #ffd650 22%, var(--surface)); border-color: var(--px-gold); }
+.trail-n { display: none; }
+.trail .mod-t b { font-weight: 600; }
+
+/* ---------- module page ---------- */
+.mod-hero { margin-bottom: 6px; }
+.quest-list li.next .ll-row { background: color-mix(in oklab, #ffd650 10%, transparent); }
+.quest-list .ll-row { grid-template-columns: 32px minmax(0, 1fr) auto; }
+.ll-icon { display: grid; place-items: center; }
+.ll-t b .ll-n { font-family: var(--pixel); color: var(--muted); font-weight: 400; margin-right: 4px; }
+.practice-card b { display: inline-flex; align-items: center; gap: 8px; }
+
+@media (max-width: 720px) {
+  .hh-title { top: 8px; padding: 6px 12px; }
+  .logo-word { font-size: 26px; }
+  .hh-sub { font-size: 11px; }
+  .worldmap ol { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .wm-item:nth-child(4)::before { display: none; }
+  .trail-row { grid-template-columns: 36px minmax(0, 1fr); gap: 4px 12px; }
+  .trail-row .mod-stats, .trail-row .meter { grid-column: 2; }
+  .region-plate h2 { font-size: 16px; }
+}

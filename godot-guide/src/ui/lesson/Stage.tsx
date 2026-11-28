@@ -50,7 +50,7 @@ export function Stage({
       c.style.height = height * s + 'px';
       ctx.setTransform(s * dpr, 0, 0, s * dpr, 0, 0);
       ctx.imageSmoothingEnabled = false;
-      paint(reduce ? still : t);
+      paint(reduce || fps <= 0 ? still : t);
     };
     const paint = (time: number) => {
       ctx.clearRect(0, 0, W, height);

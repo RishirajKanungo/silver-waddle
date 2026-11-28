@@ -30,7 +30,7 @@ export function ApiTable({ t, limit }: { t: Topic; limit?: number }) {
           {rows.map((a, i) => (
             <tr key={i}>
               <th scope="row">
-                <code>{a.name}</code>
+                <code>{breakable(a.name)}</code>
               </th>
               <td>
                 <Md text={a.use} inlineOnly />
@@ -42,6 +42,16 @@ export function ApiTable({ t, limit }: { t: Topic; limit?: number }) {
       {limit && t.api.length > limit && <div className="cx-more small muted">and {t.api.length - limit} more on the full card</div>}
     </div>
   );
+}
+
+/** Allow line breaks after dots, commas and before parentheses in long API names. */
+function breakable(name: string) {
+  return name.split(/(?<=[.,/])|(?=\()/).map((part, i) => (
+    <span key={i}>
+      {i > 0 && <wbr />}
+      {part}
+    </span>
+  ));
 }
 
 export function Formulas({ t }: { t: Topic }) {

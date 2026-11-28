@@ -5,6 +5,13 @@ import { useProgress } from '../ui/hooks';
 import { Md } from '../ui/Markup';
 import { allItems } from './items';
 import { ProblemCard } from '../ui/Problem';
+import type { Module } from '../content/types';
+import { Stage } from '../ui/lesson/Stage';
+import { journey, REGION, sceneFor, SCENE_LABEL } from '../ui/lesson/scenes';
+import { PixelIcon } from '../ui/lesson/PixelIcon';
+import { Logo } from '../ui/lesson/Logo';
+import '../ui/lesson/lesson.css';
+import '../ui/lesson/course.css';
 
 const pct = (x: number | null) => (x === null ? '—' : `${Math.round(x * 100)}%`);
 
@@ -16,6 +23,18 @@ function Meter({ value, label }: { value: number; label?: string }) {
   );
 }
 
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+const smallScale = () => 2;
+const thumbScale = () => 1;
+
+type ModState = 'done' | 'active' | 'new';
+function modState(m: Module, nextModuleId?: string): ModState {
+  const done = m.lessons.filter((l) => progress.lessonDone(l.id)).length;
+  if (done === m.lessons.length && done > 0) return 'done';
+  if (done > 0 || m.id === nextModuleId) return 'active';
+  return 'new';
+}
+
 export function Home() {
   useProgress();
   const due = progress.due();
@@ -23,31 +42,44 @@ export function Home() {
   const nextL = LESSONS.find((l) => !progress.lessonDone(l.lesson.id));
   const streak = progress.streak();
   const items = allItems();
+  const herePart = nextL?.module.part;
   return (
     <div className="page home">
-      <section className="today">
-        <div className="today-main">
-          <h1>Godot Action RPG</h1>
-          <p className="lede">
-            {MODULES.length} modules, from opening Godot for the first time to a 2D action RPG with party combat, gear and a Steam release. Lessons pair
-            playable figures with work in your own project, and everything you finish is scheduled for spaced review.
-          </p>
+      <section className="home-hero">
+        <div className="hh-banner">
+          <Stage scene={journey} height={72} label="Kai, Lyra and Bram travel along a meadow path" className="hh-stage" />
+          <h1 className="hh-title">
+            <Logo scale={2} />
+            <span className="hh-sub">Godot Action RPG</span>
+          </h1>
         </div>
+        <p className="lede">
+          {MODULES.length} modules, from opening Godot for the first time to a 2D action RPG with party combat, gear and a Steam release. Lessons pair playable figures with work in your own
+          project, and everything you finish is scheduled for spaced review.
+        </p>
+      </section>
+      <section className="today">
         <div className="today-cards">
           <a className={'today-card' + (due.length ? ' hot' : '')} href="#review">
-            <span className="tc-n">{due.length}</span>
+            <span className="tc-n">
+              <PixelIcon name="brain" scale={2} /> {due.length}
+            </span>
             <span className="tc-l">due for review{dueProblems ? ` · ${dueProblems} problems to re-solve` : ''}</span>
           </a>
           {nextL && (
-            <a className="today-card" href={'#l-' + nextL.lesson.id}>
-              <span className="tc-k">Continue</span>
+            <a className="today-card tc-next" href={'#l-' + nextL.lesson.id}>
+              <span className="tc-k">
+                <PixelIcon name="hand" scale={1} /> Continue
+              </span>
               <span className="tc-t">
                 {moduleNumber(nextL.module.id)}.{nextL.index + 1} {nextL.lesson.title}
               </span>
             </a>
           )}
           <div className="today-card plain">
-            <span className="tc-n">{streak}</span>
+            <span className="tc-n">
+              <PixelIcon name="sparkle" scale={2} /> {streak}
+            </span>
             <span className="tc-l">day{streak === 1 ? '' : 's'} in a row</span>
           </div>
         </div>
@@ -66,27 +98,56 @@ export function Home() {
         })}
       </section>
 
+      <nav className="worldmap" aria-label="The six regions of the course">
+        <ol>
+          {PARTS.map((part, pi) => {
+            const mods = MODULES.filter((m) => m.part === part.id);
+            const ls = mods.flatMap((m) => m.lessons);
+            const done = ls.filter((l) => progress.lessonDone(l.id)).length;
+            return (
+              <li key={part.id} className={'wm-item' + (part.id === herePart ? ' here' : '') + (done === ls.length && ls.length ? ' clear' : '')}>
+                <a className="wm-node" href={'#region-' + part.id} onClick={(e) => { e.preventDefault(); document.getElementById('region-' + part.id)?.scrollIntoView({ behavior: 'smooth' }); }}>
+                  <Stage scene={REGION[part.id]} height={64} fps={0} still={2} scale={thumbScale} className="wm-thumb" label={part.title} />
+                  <span className="wm-k">{ROMAN[pi]}</span>
+                  <span className="wm-t">{part.title}</span>
+                  <Meter value={done / Math.max(1, ls.length)} label={`${part.title} progress`} />
+                </a>
+                {part.id === herePart && <PixelIcon name="hand" scale={2} className="wm-hand" title="You are here" />}
+              </li>
+            );
+          })}
+        </ol>
+      </nav>
+
       {PARTS.map((part, pi) => {
         const mods = MODULES.filter((m) => m.part === part.id);
         if (!mods.length) return null;
         return (
-          <section key={part.id} className="part">
-            <header className="part-head">
-              <span className="part-num">Part {['I', 'II', 'III', 'IV', 'V', 'VI'][pi]}</span>
-              <h2>{part.title}</h2>
-              <p>{part.blurb}</p>
+          <section key={part.id} className="part region" id={'region-' + part.id}>
+            <header className="region-head">
+              <Stage scene={REGION[part.id]} height={64} fps={6} scale={smallScale} className="region-stage" label={part.title + ' region'} />
+              <div className="jwin region-plate">
+                <span className="part-num">Part {ROMAN[pi]}</span>
+                <h2>{part.title}</h2>
+              </div>
             </header>
-            <ol className="mod-list">
+            <p className="region-blurb">{part.blurb}</p>
+            <ol className="trail">
               {mods.map((m) => {
                 const done = m.lessons.filter((l) => progress.lessonDone(l.id)).length;
                 const solved = m.problems.filter((p) => progress.s.problems[p.id]?.status === 'solved').length;
                 const ret = progress.moduleRetention(m.id);
+                const st = modState(m, nextL?.module.id);
                 return (
-                  <li key={m.id}>
-                    <a className="mod-row" href={'#m-' + m.id}>
-                      <span className="mod-n">{moduleNumber(m.id)}</span>
+                  <li key={m.id} className={'trail-item ' + st + (nextL?.module.id === m.id ? ' next' : '')}>
+                    <a className="trail-row" href={'#m-' + m.id}>
+                      <span className="trail-node" aria-hidden="true">
+                        {st === 'done' ? <PixelIcon name="star" scale={2} /> : moduleNumber(m.id)}
+                      </span>
                       <span className="mod-t">
-                        <b>{m.title}</b>
+                        <b>
+                          <span className="trail-n">{moduleNumber(m.id)}</span> {m.title}
+                        </b>
                         <span className="mod-s">{m.summary}</span>
                       </span>
                       <span className="mod-stats">
@@ -119,14 +180,35 @@ export function ModulePage({ id }: { id: string }) {
   const drills = DRILLS.filter((d) => d.module === m.id);
   const qs = QUESTIONS.filter((q) => q.module === m.id);
   const mins = m.problems.reduce((a, p) => a + p.minutes, 0);
+  const pi = PARTS.findIndex((p) => p.id === m.part);
+  const lessonsDone = m.lessons.filter((l) => progress.lessonDone(l.id)).length;
+  const nextIdx = m.lessons.findIndex((l) => !progress.lessonDone(l.id));
   return (
     <div className="page narrow module">
-      <a className="crumb" href="#home">
-        {PARTS.find((p) => p.id === m.part)?.title}
-      </a>
-      <h1>
-        <span className="lesson-num">{n}</span> {m.title}
-      </h1>
+      <header className="lh mod-hero">
+        <div className="lh-banner">
+          <Stage scene={sceneFor(m.id, m.part)} label={SCENE_LABEL[m.id] ?? 'The party on the road'} className="lh-stage" />
+          <span className="lh-region">
+            Part {ROMAN[pi]} · {PARTS[pi]?.title}
+          </span>
+        </div>
+        <div className="jwin lh-title">
+          <a className="crumb" href="#home">
+            Course map
+          </a>
+          <h1>
+            <span className="lesson-num">{n}</span> {m.title}
+          </h1>
+          <div className="lesson-meta">
+            <span className="lh-stat">
+              <PixelIcon name="flag" scale={1} /> {lessonsDone}/{m.lessons.length} lessons
+            </span>
+            <span className="lh-stat">
+              <PixelIcon name="quill" scale={1} /> {m.problems.length} problems
+            </span>
+          </div>
+        </div>
+      </header>
       <p className="lede">{m.summary}</p>
       <div className="relevance">
         <div className="cell-k">Where this is used</div>
@@ -144,28 +226,38 @@ export function ModulePage({ id }: { id: string }) {
         </p>
       )}
       <h2>Lessons</h2>
-      <ol className="lesson-list">
-        {m.lessons.map((l, i) => (
-          <li key={l.id}>
-            <a href={'#l-' + l.id} className="ll-row">
-              <span className="ll-n">
-                {n}.{i + 1}
-              </span>
-              <span className="ll-t">
-                <b>{l.title}</b>
-                <span className="muted small">
-                  ~{l.minutes} min · <Md text={l.objectives[0]} inlineOnly />
+      <ol className="lesson-list quest-list">
+        {m.lessons.map((l, i) => {
+          const done = progress.lessonDone(l.id);
+          return (
+            <li key={l.id} className={done ? 'done' : i === nextIdx ? 'next' : ''}>
+              <a href={'#l-' + l.id} className="ll-row">
+                <span className="ll-icon" aria-hidden="true">
+                  <PixelIcon name={done ? 'check' : i === nextIdx ? 'hand' : 'flag'} scale={2} />
                 </span>
-              </span>
-              {progress.lessonDone(l.id) ? <span className="status-pill s-solved">done</span> : <span className="status-pill">open</span>}
-            </a>
-          </li>
-        ))}
+                <span className="ll-t">
+                  <b>
+                    <span className="ll-n">
+                      {n}.{i + 1}
+                    </span>{' '}
+                    {l.title}
+                  </b>
+                  <span className="muted small">
+                    ~{l.minutes} min · <Md text={l.objectives[0]} inlineOnly />
+                  </span>
+                </span>
+                {done ? <span className="status-pill s-solved">cleared</span> : <span className="status-pill">{i === nextIdx ? 'next' : 'open'}</span>}
+              </a>
+            </li>
+          );
+        })}
       </ol>
       <h2>Practice</h2>
       <div className="practice-grid">
         <a className="practice-card" href={'#ps-' + m.id}>
-          <b>Problem set {n}</b>
+          <b>
+            <PixelIcon name="quill" scale={2} /> Problem set {n}
+          </b>
           <span>
             {m.problems.length} pen-and-paper problems · ~{mins} min
           </span>
@@ -173,14 +265,18 @@ export function ModulePage({ id }: { id: string }) {
         </a>
         {drills.map((d) => (
           <a key={d.id} className="practice-card" href={'#drill-' + d.id}>
-            <b>Drill: {d.title}</b>
+            <b>
+              <PixelIcon name="abacus" scale={2} /> Drill: {d.title}
+            </b>
             <span>{d.skill}</span>
             <span className="muted small">{progress.drillAccuracy(d.id) === null ? 'not started' : `recent accuracy ${pct(progress.drillAccuracy(d.id))}`}</span>
           </a>
         ))}
         {qs.length > 0 && (
           <a className="practice-card" href={'#questions-' + m.id}>
-            <b>Design and concept questions</b>
+            <b>
+              <PixelIcon name="speech" scale={2} /> Design and concept questions
+            </b>
             <span>{qs.length} questions with model answers</span>
           </a>
         )}

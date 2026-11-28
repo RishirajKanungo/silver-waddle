@@ -6,6 +6,7 @@ import { Img, blit, toRGBA } from './lib';
 import { A, CR, D, GD, N, S, ST, Sheet, T, TC, TERRAIN, castShadow, shadePx } from './world_lib';
 import { overworldSheet } from './world_overworld';
 import { dungeonSheet } from './world_dungeon';
+import { townSheet } from './town';
 import { darker, lighter, bayer } from './lib';
 
 export const SCENE_W = 320, SCENE_H = 180;
@@ -281,5 +282,98 @@ export function demoDungeon(): RGBAImage {
   const crystal: [number, number, number][] = [[160, 112, 50], [44, 72, 40], [262, 114, 40], [210, 162, 26], [8 + 12 * T, 2 * T + 8, 22], [8 + 7 * T, 2 * T + 8, 22]];
   lightPass(sc.img, [...fire, ...crystal], -0.9, glow);
   tintPass(sc.img, fire, crystal);
+  return sc.rgba();
+}
+
+// ======================================================================================== town
+/**
+ * A town square: three houses (plaster with a terracotta roof, timber frame with slate, a stone shop
+ * with an awning and a sign), a cobbled square with a fountain, a market stall, a well, lamp posts,
+ * barrels, crates, planters and a bench.
+ */
+export function demoTown(): RGBAImage {
+  const tw = townSheet();
+  const ow = overworldSheet();
+  const sc = new Scene();
+  const COLS = 20, ROWS = 12;
+  const grass = ['grass', 'grass2', 'grass', 'grass3', 'grass', 'flowers', 'grass2', 'grass'];
+  for (let y = 0; y < ROWS; y++) for (let x = 0; x < COLS; x++) sc.tile(ow, pick(grass, x, y), x, y);
+  // the cobbled square (Match Corners against grass)
+  paintTerrain(sc, tw, 'cobble', cellsOf([
+    '                    ',
+    '                    ',
+    '                    ',
+    '                    ',
+    '  ####   ##    ###  ',
+    ' ################## ',
+    ' ################## ',
+    '###################',
+    '###################',
+    ' #################  ',
+    '  ##############    ',
+    '  #############     ',
+  ]), 0, 0, 'cobble');
+  // vary the fill
+  for (const [x, y, n] of [[4, 7, 'cobble2'], [12, 9, 'cobble3'], [6, 10, 'cobble_drain'], [15, 6, 'cobble2'], [10, 10, 'cobble2']] as const) sc.tile(tw, n, x, y);
+  // houses: roof block (ridge, slope, eave) over a 2-row wall
+  const house = (x0: number, w: number, roof: string, wall: string, roofRows = 1) => {
+    for (let i = 0; i < w; i++) {
+      const e = i === 0 ? '_l' : i === w - 1 ? '_r' : '';
+      sc.tile(tw, `${roof}_ridge${e}`, x0 + i, 0);
+      for (let k = 0; k < roofRows; k++) sc.tile(tw, `${roof}${e}`, x0 + i, 1 + k);
+      sc.tile(tw, `${roof}_eave${e}`, x0 + i, 1 + roofRows);
+      sc.tile(tw, `wall_${wall}_top${e}`, x0 + i, 2 + roofRows);
+      sc.tile(tw, `wall_${wall}${e}`, x0 + i, 3 + roofRows);
+    }
+    // the house's shadow on the ground in front of it and to its right
+    const bottom = (4 + roofRows) * T;
+    for (let x = x0 * T; x < (x0 + w) * T + 4; x++) for (let y = bottom; y < bottom + 3; y++) if (x < (x0 + w) * T || y < bottom + 2) sc.shade(x, y, y === bottom ? 2 : 1);
+    for (let y = 2 * T; y < bottom; y++) for (let x = (x0 + w) * T; x < (x0 + w) * T + 4; x++) sc.shade(x, y, x === (x0 + w) * T ? 2 : 1);
+  };
+  house(1, 5, 'roof_red', 'plaster');
+  house(7, 5, 'roof_slate', 'timber');
+  house(14, 5, 'roof_red', 'stone');
+  // overlays: chimneys and dormers, doors, windows, awning, sign
+  sc.tile(tw, 'chimney', 4, 1);
+  sc.tile(tw, 'dormer', 9, 1);
+  sc.tile(tw, 'chimney', 15, 1);
+  sc.tile(tw, 'window_box', 2, 3);
+  sc.tile(tw, 'window', 4, 3);
+  sc.tile(tw, 'door', 3, 4);
+  sc.tile(tw, 'window_box', 5, 4);
+  sc.tile(tw, 'window', 8, 3);
+  sc.tile(tw, 'window_lit', 10, 3);
+  sc.tile(tw, 'door_open', 9, 4);
+  sc.tile(tw, 'window_box', 11, 4);
+  sc.tile(tw, 'awning_red_l', 15, 3);
+  sc.tile(tw, 'awning_red', 16, 3);
+  sc.tile(tw, 'awning_red_r', 17, 3);
+  sc.tile(tw, 'door_shop', 16, 4);
+  sc.tile(tw, 'window', 18, 3);
+  sc.tile(tw, 'sign_item', 14, 3);
+  sc.tile(tw, 'window_lit', 15, 4);
+  sc.tile(tw, 'window_lit', 17, 4);
+  // props, Y-sorted, each with a shadow falling to the lower right
+  const prop = (sh: Sheet, rows: string[][], x: number, y: number, rx = 6, ry = 2.5) => {
+    if (rx > 0) sc.shadow(x + 3, y - 1, rx, ry);
+    sc.prop(y, () => sc.blockAt(sh, rows, x - (rows[0].length * T) / 2, y - rows.length * T));
+  };
+  prop(tw, [['fountain_tl', 'fountain_t', 'fountain_tr'], ['fountain_l', 'fountain_c', 'fountain_r'], ['fountain_bl', 'fountain_b', 'fountain_br']], 152, 148, 24, 6);
+  prop(tw, [['stall_tl', 'stall_t', 'stall_tr'], ['stall_bl', 'stall_b', 'stall_br']], 264, 152, 24, 4);
+  prop(tw, [['well_tl', 'well_tr'], ['well_bl', 'well_br']], 48, 140, 13, 4);
+  prop(tw, [['lamp_top'], ['lamp_bottom']], 104, 100, 4, 1.5);
+  prop(tw, [['lamp_top'], ['lamp_bottom']], 212, 100, 4, 1.5);
+  prop(tw, [['barrel']], 232, 92, 5);
+  prop(tw, [['barrel_open']], 244, 94, 5);
+  prop(tw, [['crate']], 300, 96, 6);
+  prop(tw, [['crate_open']], 296, 108, 6);
+  prop(tw, [['planter']], 24, 94, 6);
+  prop(tw, [['planter']], 136, 92, 6);
+  prop(tw, [['bench_l', 'bench_r']], 200, 140, 14, 3);
+  prop(ow, [['blossom_tl', 'blossom_tr'], ['blossom_bl', 'blossom_br']], 300, 30, 12, 4);
+  prop(ow, [['tree_tl', 'tree_tr'], ['tree_bl', 'tree_br']], 14, 182, 12, 4);
+  prop(ow, [['bush']], 296, 178, 6);
+  // a picket fence round the garden at the bottom right
+  for (const [x, n] of [[16, 'fence_l'], [17, 'fence_m'], [18, 'fence_m'], [19, 'fence_m']] as const) sc.prop(11 * T + 15, () => sc.tile(tw, n, x, 11));
   return sc.rgba();
 }

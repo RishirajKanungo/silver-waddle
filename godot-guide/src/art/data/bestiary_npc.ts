@@ -10,17 +10,17 @@ const PI = Math.PI;
 const r4 = (r: readonly number[]): Ramp => [r[1], r[2], r[3], r[4]];
 
 // ===================================================================================== Elder Maren
-// felt hat (leather), silver hair (ash), mauve knitted shawl (dusk), olive dress (moss), gold brooch
-const EL = charLegend({ hair: r4(R5.ash), skin: r4(R5.skin), a: r4(R5.moss), b: r4(R5.dusk), lea: r4(R5.leather), gold: r4(R5.gold) }, { k: INK, f: R5.forest[3], F: R5.rose[3] });
+// felt hat (leather), silver hair (ash), mauve knitted shawl (dusk), deep green dress (forest), gold brooch
+const EL = charLegend({ hair: r4(R5.ash), skin: r4(R5.skin), a: r4(R5.forest), b: r4(R5.dusk), lea: r4(R5.leather), gold: r4(R5.gold) }, { k: INK, f: R5.forest[3], F: R5.rose[3] });
 
 const elHeadDown = g(EL, `
   .......nnnn.......
-  ......nNNOOn......
-  .....nNNNNNNn.....
-  ....n5gGGGgg5n....
-  ..nnNNNNNNNNNNnn..
-  lnNNNNNNNNNNNNNNNl
-  .llqhHHHHHHHHhqll.
+  .....nNNOONNn.....
+  ....nNNNOONNNn....
+  ....n5gGGGGgg5....
+  .lnNNNNNNNNNNNNNl.
+  lNNOOOOOOOOOOONNNl
+  .llnnqhHHHHhqnnll.
   ...hHHSSSSSSHHh...
   ...hHSSSSSSSSHh...
   ...hSSSSSSSSSSh...
@@ -31,34 +31,34 @@ const elHeadDown = g(EL, `
 `);
 const elHeadUp = g(EL, `
   .......nnnn.......
-  ......nNNNNn......
   .....nNNNNNNn.....
+  ....nNNNNNNNNn....
   ....n5gggggg5n....
-  ..nnNNNNNNNNNNnn..
-  lnNNNNNNNNNNNNNNnl
-  .llqhHHHHHHHHhqll.
+  .lnNNNNNNNNNNNNNl.
+  lNNNNNNNNNNNNNNNNl
+  .llnnqhHHHHhqnnll.
   ...hHHHYHHHHHHh...
-  ...hHHHHHHHHHHh...
-  ...hhHHHHHHHHhh...
-  ...qhhHHHYHHhhq...
-  ....qhhHHHHhhq....
-  .....qhhhhhhq.....
+  ...hHhHHHHHHhHh...
+  ...hhHHqHHqHHhh...
+  ...qhhqHYYHqhhq...
+  ....qhqHHHhqhq....
+  ......qqhhqq......
   ......ssssss......
 `);
 const elHeadSide = g(EL, `
   ......nnnn........
-  .....nNNOOn.......
-  ....nNNNNNNn......
+  ....nNNOONn.......
+  ...nNNNOONNn......
   ...n5gGGGGgg5.....
-  .nnNNNNNNNNNNNnn..
-  lNNNNNNNNNNNNNNNNl
-  .llhHHHHHHHSSll...
+  .lnNNNNNNNNNNNNl..
+  lNNOOOOOOOOOONNNl.
+  .llnqhHHHHHSSnll..
   ..hHHHHHHSSSSS....
   .hHYhHHsSSSSSSS...
   .hHHhHzsSSSSSSS...
-  ..hhhHssSSSSSSs...
-  ...qhhsSSSSSSs....
-  .....sssSSSss.....
+  .qHYhHssSSSSSSs...
+  .qhhqhsSSSSSSs....
+  ..qq.sssSSSss.....
   .......ssss.......
 `);
 const elTorsoDown = g(EL, `
@@ -140,7 +140,7 @@ function walkingStaff(img: Img, w: Weapon) {
 }
 
 function elderDef(): CharDef {
-  const dress = r4(R5.moss), shoe = r4(R5.leather);
+  const dress = r4(R5.forest), shoe = r4(R5.leather);
   const down: FacingParts = {
     head: elHeadDown, torso: elTorsoDown, legs: [0, 1, 2, 3].map((k) => skirtFront(k, dress, shoe)),
     headAt: [7, 3], torsoAt: [10, 17], legsAt: [9, 24], backShoulder: [9, 18], frontShoulder: [21, 18], eyes: [[5, 9], [11, 9]],
@@ -155,79 +155,79 @@ function elderDef(): CharDef {
 }
 
 // ===================================================================================== merchant girl
-// terracotta headscarf, dark brown hair, white blouse (ash), cream apron (earth), teal skirt (water)
-const ME = charLegend({ hair: r4(R5.leather), skin: r4(R5.skin), a: r4(R5.ash), b: r4(R5.terracotta), lea: r4(R5.earth), pants: r4(R5.water), gold: r4(R5.gold) }, { k: INK });
+// blue polka-dot kerchief (water), chestnut hair (leather), white blouse (ash), cream apron (earth), terracotta skirt
+const ME = charLegend({ hair: r4(R5.leather), skin: r4(R5.skin), a: r4(R5.ash), b: r4(R5.water), lea: r4(R5.earth), pants: r4(R5.terracotta), gold: r4(R5.gold) }, { k: INK, w: C.white });
 
 const meHeadDown = g(ME, `
   ....bbbbbb....
   ..bpPPRRPPpb..
-  .bpPRPPPPPPpb.
-  .bPPPPPPPPPPb.
+  .bpPPPPPPPPpb.
+  .bPPwPPPPwPPb.
   bpPPPPPPPPPPpb
-  bphhHHHHHHhhpb
-  .hHHSSSSSSHHh.
-  .hHSSSSSSSSHh.
-  .hSSSSSSSSSSh.
+  bhpppppppppphb
+  hHHhHHSSHHhHHh
+  hHhSSSSSSSShHh
+  hHSSSSSSSSSSHh
+  hhSSSSSSSSSShh
   .hsSSSSSSSSsh.
-  ..ssSSSSSSss..
-  ...ssSSSSss...
+  .h.ssSSSSss.h.
   ....ssssss....
 `);
 const meHeadUp = g(ME, `
   ....bbbbbb....
-  ..bpPPRRPPpb..
-  .bpPPPPPPPPpb.
-  .bPPPPPPPPPPb.
+  ..bpPPPPPPpb..
+  .bpPPwPPPPPpb.
+  .bPPPPPPwPPPb.
   bpPPPPPPPPPPpb
-  bpPPPPPPPPPPpb
-  .hpPPPPPPPPph.
-  .hhpPPPPPPphh.
-  .hHHpppppHHHh.
+  bpppppRRpppppb
+  hHHHHpRRpHHHHh
+  hHHHHHpPHHHHHh
+  hHHHHHHHHHHHHh
+  hhHHHHYHHHHHhh
   .hhHHHHHHHHhh.
-  ..hhHHHYHHhh..
-  ...hhHHHHhh...
-  ....qhhhhq....
+  ..hhhHHHhhh...
+  ....qhHhq.....
 `);
 const meHeadSide = g(ME, `
   ...bbbbbb.....
   ..bpPPRRPb....
-  .bpPPPPPPPb...
-  bpPPPPPPPPPb..
+  .bpPPPwPPPb...
+  bpPPwPPPPPPb..
   bpPPPPPPPPPpb.
-  bpPPPPPhhHHSb.
-  pbPPPhHSSSSSS.
-  ppbPhHHsSSSSSS
-  ..bhHHzsSSSSSS
-  ...hhHssSSSSS.
-  ...qhhhsSSSSs.
-  .....sssSSss..
-  .......ssss...
+  RbpppppppphHh.
+  RphHHHHhHHSSS.
+  .phHHHHhSSSSSS
+  ..hHHHzsSSSSSS
+  ..hHHHssSSSSS.
+  .hhHhhsSSSSs..
+  .hHh.sssSSs...
+  ..h....ssss...
 `);
 const meTorsoDown = g(ME, `
-  ...CDDDDC...
-  .acDDTTDDca.
-  .cCOOOOOOCc.
-  .cCNOOOONCc.
-  .cCNOOOONCc.
-  .pPNNNNNNPp.
-  ..lNNNNNNl..
+  ...CDTTDC...
+  .acDDOODDca.
+  .cCCOOOOCCc.
+  .cCCNOONCCc.
+  .cCCNOONCCc.
+  .lNNNNNNNNl.
+  ..uNOOOONu..
 `);
 const meTorsoUp = g(ME, `
   ...CCCCCC...
   .acCDDDDCca.
-  .cCCDDDDCCc.
-  .cCCCPPCCCc.
   .cCCCCCCCCc.
-  .pPPPPPPPPp.
-  ..uUUUUUUu..
+  .cCCClnCCCc.
+  .cCClCCnCCc.
+  .lnNNNNNNnl.
+  ..uUUOOUUu..
 `);
 const meTorsoSide = g(ME, `
-  ..CDDDC...
-  .cCDDTDc..
-  .cCDDOOOc.
-  .cCCDOONl.
-  .cCCCOONl.
-  .pPPPNNNl.
+  ..CDTDC...
+  .cCDDDOc..
+  .cCCDOOOc.
+  .cCCCNOOl.
+  .cCCCNOOl.
+  .lnNNNNNl.
   ..uUUNNl..
 `);
 const meSkirtLeg = g(ME, `
@@ -243,7 +243,7 @@ const meSkirtLeg = g(ME, `
 function ledger(img: Img, o: { x: number; y: number; back?: boolean; kind?: string }) {
   const B = R5.navy, G = R5.gold;
   const side = o.kind === 'side';
-  const w = side ? 3 : 5, h = 6;
+  const w = side ? 3 : 5, h = side ? 5 : 6;
   for (let j = 0; j < h; j++)
     for (let i = 0; i < w; i++) {
       let c = j === 0 ? B[3] : i === 0 ? B[3] : i === w - 1 || j === h - 1 ? B[1] : B[2];
@@ -263,7 +263,7 @@ function merchantDef(): CharDef {
   const up: FacingParts = { ...down, head: meHeadUp, torso: meTorsoUp, eyes: [] };
   const side: FacingParts = {
     head: meHeadSide, torso: meTorsoSide,
-    legs: [skirtSide(1, -1, r4(R5.water), r4(R5.earth), 15), skirtSide(3, -3, r4(R5.water), r4(R5.earth), 15), skirtSide(0, 1, r4(R5.water), r4(R5.earth), 15), skirtSide(-3, 3, r4(R5.water), r4(R5.earth), 15), skirtSide(1, 0, r4(R5.water), r4(R5.earth), 15)],
+    legs: [...[[1, -1], [3, -3], [0, 1], [-3, 3], [1, 0]].map(([a, b]) => skirtSide(a, b, r4(R5.terracotta), r4(R5.leather), 15))],
     headAt: [9, 5], torsoAt: [11, 17], legsAt: [0, 0], frontShoulder: [15, 18], backShoulder: [17, 18], eyes: [[10, 8]],
   };
   return {
@@ -287,8 +287,8 @@ function legsFront4(leg: Img): Img[] {
     put(m, 7, dr);
     // the skirt hem across the top
     for (let x = 0; x < 12; x++) {
-      o.set(x, 0, x < 2 ? R5.water[3] : R5.water[2]);
-      o.set(x, 1, x === 0 || x === 11 ? R5.water[1] : (x + 1) % 4 === 0 ? R5.water[1] : R5.water[2]);
+      o.set(x, 0, x < 2 ? R5.terracotta[3] : R5.terracotta[2]);
+      o.set(x, 1, x === 0 || x === 11 ? R5.terracotta[1] : (x + 1) % 4 === 0 ? R5.terracotta[1] : R5.terracotta[2]);
     }
     return o;
   };
@@ -306,12 +306,12 @@ function frames(who: Who) {
       if (p.f === 'down') return { ...p, front: { hx: 1, hy: 4 + ((p.front?.hy ?? 4) - 4) }, wpn: { x: 22, y: 22 + (p.bob ?? 0) * 0, a: -PI / 2, hold: 'front' } };
       if (p.f === 'up') return { ...p, back: { hx: -1, hy: 4 }, wpn: { x: 9, y: 22, a: -PI / 2, hold: 'back', back: true } };
       // side: staff planted ahead of her
-      const lean = (p.front?.hx ?? 0) * 0.08;
-      return { ...p, front: { hx: 3, hy: 3 }, wpn: { x: 18 + (p.front?.hx ?? 0), y: 21, a: -PI / 2 + lean, hold: 'front' } };
+      const sw = p.front?.hx ?? 0;
+      return { ...p, front: { hx: 6 + Math.round(sw / 2), hy: 2 }, wpn: { x: 22 + Math.round(sw / 2), y: 20 + (p.bob ?? 0), a: -PI / 2 + 0.12, hold: 'front' } };
     }
     if (p.f === 'down') return { ...p, back: { hx: 1, hy: 3 }, off: { x: 6, y: 20 + (p.bob ?? 0) } };
     if (p.f === 'up') return { ...p, off: { x: 21, y: 20 + (p.bob ?? 0), back: true } };
-    return { ...p, front: { hx: 1, hy: 3 }, off: { x: 16, y: 20 + (p.bob ?? 0), kind: 'side' } };
+    return { ...p, front: { hx: 2, hy: 2 }, off: { x: 18, y: 19 + (p.bob ?? 0), kind: 'side' } };
   };
   const walk = (f: 'down' | 'up' | 'side') => walkCycle(f).map((p) => R(deco(p)));
   return { R: (p: Pose) => R(deco(p)), walk };
