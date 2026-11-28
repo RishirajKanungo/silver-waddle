@@ -10,17 +10,16 @@ import { grassPx, rockChunks } from './world_overworld';
 type Ramp = readonly number[];
 
 // ======================================================================================== cobbles
-const cobbleChunks = rockChunks([[2, 2], [7, 1], [12, 3], [4, 6.5], [9.5, 6], [14.5, 7.5], [1.5, 10.5], [6.5, 11], [11.5, 11], [3.5, 14.5], [9, 15], [14, 13.5]], 1.1);
-/** rounded cobbles: bevelled warm-grey stones, a few beige ones, dark grout */
+const cobbleChunks = rockChunks([[2.5, 2.5], [8, 1.5], [13.5, 3], [5, 7.5], [10.5, 7], [1, 12], [7, 12.5], [12.5, 12], [15.5, 8.5]], 1.05);
+/** rounded cobbles: bevelled warm-grey stones, a few beige ones, soft grout */
 export function cobblePx(x: number, y: number, v = 0) {
   const [k, id] = cobbleChunks(x, y);
-  const beige = (id + v) % 5 === 1;
-  const r: Ramp = beige ? E : S;
-  if (k === 0) return v === 2 && h2(x, y, 9) < 0.35 ? MO[2] : S[0];
-  if (k === 1) return r[1] === E[1] ? E[2] : S[2];
+  const beige = (id * 3 + v) % 7 === 1;
+  if (k === 0) return v === 2 && h2(x, y, 9) < 0.3 ? MO[1] : S[1];
+  if (k === 1) return beige ? E[2] : S[2];
   if (k === 3) return beige ? E[4] : S[4];
   if (beige) return E[3];
-  return (id * 7 + v) % 3 === 0 ? S[2] : S[3];
+  return (id * 5 + v) % 4 === 0 ? (bayer(x, y) < 0.5 ? S[2] : S[3]) : S[3];
 }
 function cobbleTile(v: number) {
   const img = tile((x, y) => cobblePx(x, y, v));
@@ -45,7 +44,7 @@ function cobbleEdge(cn: number[]) {
         if (!st(x + 1, y) || !st(x, y + 1)) return S[1];
         return (Math.floor(x / 3) + Math.floor(y / 3)) % 2 ? S[3] : S[2];
       }
-      if (v < 0.6) return S[0];
+      if (v < 0.6) return S[1];
       const c = cobblePx(x, y);
       if (!st(x, y - 4) || !st(x - 3, y)) return darker(c, 1);
       return c;
@@ -680,7 +679,11 @@ function build() {
   put('door_shop', 12, 2, doorImg('shop'));
   put('door_arch', 13, 2, doorImg('arch'));
   S8.block(14, 2, lampPost(false), [['lamp_top'], ['lamp_bottom']]);
-  put('lamp_top_lit', 15, 2, lampPost(true));
+  put('lamp_top_lit', 15, 2, (() => {
+    const t = new Img(T, T);
+    blit(t, lampPost(true), 0, 0);
+    return t;
+  })());
   // cobble corner terrain at columns 0-5, rows 3-5
   for (const [n, cn] of TERRAIN) put(`cobble_${n}`, TERRAIN_AT[n][0], 3 + TERRAIN_AT[n][1], cobbleEdge(cn));
   const fountain = fountainBlock(0);
@@ -695,8 +698,8 @@ function build() {
   put('fountain_c_f2', 15, 4, cut(f2, 1, 1));
   S8.block(9, 3, stallBlock(), [['stall_tl', 'stall_t', 'stall_tr'], ['stall_bl', 'stall_b', 'stall_br']]);
   S8.block(12, 3, wellBlock(), [['well_tl', 'well_tr'], ['well_bl', 'well_br']]);
-  put('barrel', 14, 3, barrel(false));
-  put('barrel_open', 14, 4, barrel(true));
+  put('barrel', 14, 4, barrel(false));
+  put('barrel_open', 3, 5, barrel(true));
   (['l', 'm', 'r'] as const).forEach((p, i) => put(`awning_red${p === 'm' ? '' : '_' + p}`, 9 + i, 5, awning(p, CM)));
   (['l', 'm', 'r'] as const).forEach((p, i) => put(`awning_teal${p === 'm' ? '' : '_' + p}`, 12 + i, 5, awning(p, CR)));
   put('crate', 15, 5, crate(false));

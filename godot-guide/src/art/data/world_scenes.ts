@@ -373,7 +373,7 @@ export function demoTown(): RGBAImage {
   prop(ow, [['blossom_tl', 'blossom_tr'], ['blossom_bl', 'blossom_br']], 300, 30, 12, 4);
   prop(ow, [['tree_tl', 'tree_tr'], ['tree_bl', 'tree_br']], 14, 182, 12, 4);
   prop(ow, [['bush']], 296, 178, 6);
-  // a picket fence round the garden at the bottom right
-  for (const [x, n] of [[16, 'fence_l'], [17, 'fence_m'], [18, 'fence_m'], [19, 'fence_m']] as const) sc.prop(11 * T + 15, () => sc.tile(tw, n, x, 11));
+  // a picket fence along the garden on the left
+  for (const [x, n] of [[0, 'fence_m'], [1, 'fence_m'], [2, 'fence_r']] as const) sc.prop(6 * T + 15, () => sc.tile(tw, n, x, 6));
   return sc.rgba();
 }

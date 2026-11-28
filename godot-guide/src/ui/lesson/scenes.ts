@@ -595,14 +595,15 @@ const lineup: Scene = (ctx, t, W, H) => {
   actor(ctx, 'guard', 'attack_down', cyc('guard', 'attack_down'), cx + 36, fy);
 };
 
-/** The party travels; the world scrolls past. */
-export const journey: Scene = (ctx, t, W, H) => {
+/** The party travels; the world scrolls past. `lead` places Kai as a fraction of the width. */
+export const journeyAt = (lead: number): Scene => (ctx, t, W, H) => {
   blitBg(ctx, PATH(H), W, t * 28);
-  const x = Math.round(W * 0.58), fy = H - 11;
+  const x = Math.round(W * lead), fy = H - 11;
   actor(ctx, 'guard', 'walk_side', t + 0.2, x - 52, fy);
   actor(ctx, 'mage', 'walk_side', t + 0.1, x - 26, fy - 1);
   actor(ctx, 'hero', 'walk_side', t, x, fy);
 };
+export const journey = journeyAt(0.58);
 
 /** Victory: the party hops in turn under level-up light. */
 export const victory: Scene = (ctx, t, W, H) => {

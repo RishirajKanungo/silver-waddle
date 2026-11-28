@@ -33,6 +33,8 @@ interface FaceSpec {
   mouth: P2;
   age?: boolean;
   freckles?: boolean;
+  /** a gentle closed-mouth smile instead of an open grin */
+  softSmile?: boolean;
 }
 function head(): Img {
   const m = new Img(N, N);
@@ -43,7 +45,7 @@ function head(): Img {
   const o = new Img(N, N);
   m.each((x, y) => {
     // cel shading: lit face, a shadow band down the far cheek and under the jaw
-    const far = x >= 31 - Math.max(0, (y - 22) * 0.35) || (x >= 30 && y < 20);
+    const far = !m.get(x + 2, y) || (!m.get(x + 3, y) && y > 26) || y >= 32;
     let c = far ? SK[2] : SK[3];
     if (x <= 17 && y >= 23 && y <= 27) c = x === 16 && y === 25 ? SK[1] : SK[2]; // ear
     if (y >= 31 && x <= 23) c = SK[2];
@@ -124,7 +126,6 @@ function paintFace(img: Img, f: FaceSpec, e: Expr) {
     img.set(nx + 1, ny + 5, SK[2]);
     img.set(nx + 2, ny + 5, SK[2]);
     img.set(f.mouth[0] - 3, f.mouth[1] - 1, SK[2]);
-    img.set(f.mouth[0] - 3, f.mouth[1], SK[2]);
   }
   if (f.freckles) for (const [x, y] of [[nx + 1, ny + 6], [nx + 3, ny + 5], [fx - 1, fy + 6], [fx + 1, fy + 6]] as P2[]) img.set(x, y, SK[2]);
   // nose: a shadow on its far side and a lit tip
@@ -145,6 +146,7 @@ function paintFace(img: Img, f: FaceSpec, e: Expr) {
     worried: [[-2, 1, SK[1]], [-1, 0, SK[1]], [0, 0, INK], [1, 0, SK[1]], [2, 1, SK[1]]],
     surprised: [[0, -1, INK], [-1, 0, INK], [1, 0, INK], [0, 0, R5.crimson[1]], [0, 1, INK]],
   };
+  if (f.softSmile) M.smile = [[-2, -1, SK[1]], [-1, 0, SK[1]], [0, 0, SK[0]], [1, 0, SK[1]], [2, -1, SK[1]]];
   for (const [dx, dy, c] of M[e]) img.set(mx + dx, my + dy, c);
 }
 
@@ -165,7 +167,7 @@ function elderBase(): { back: Img; body: Img; neck: Img; head: Img; front: Img; 
   const shawl = shape(polyM([[2, 48], [5, 41], [12, 36.5], [21, 35.5], [24.5, 44.5], [29, 35.5], [37, 36.5], [43, 41], [46, 48]]), D, { base: 2 });
   // knit rows and a fringe of tassels
   shawl.each((x, y, c) => {
-    if ((y % 3 === 0 && (x + (y >> 1)) % 2 === 0) && c !== D[1]) shawl.set(x, y, D[1]);
+    if (y % 4 === 1 && (x + (y >> 2)) % 3 === 0 && c !== D[1]) shawl.set(x, y, D[1]);
   });
   for (let x = 3; x <= 45; x += 3) if (shawl.get(x, 47)) shawl.set(x, 47, D[3]);
   const body = layer(dress, shawl);
@@ -183,7 +185,7 @@ function elderBase(): { back: Img; body: Img; neck: Img; head: Img; front: Img; 
     if (y <= 17) hd.set(x, y, SK[2]);
   });
   // the hat: a soft felt crown with a gold-buckled band, and a wide drooping brim
-  const crown = shape(polyM([[15, 12], [16.5, 5.5], [21, 2.5], [28, 2.5], [32.5, 5.5], [34, 12]]), L, { base: 2 });
+  const crown = shape(polyM([[15.5, 12.6], [16.5, 5.5], [21, 2.5], [28, 2.5], [32.5, 5.5], [33.5, 12.6]]), L, { base: 2 });
   for (let x = 15; x <= 34; x++) for (let y = 9; y <= 11; y++) if (crown.get(x, y)) crown.set(x, y, y === 9 ? L[1] : y === 10 ? D[3] : D[2]);
   for (const [x, y, c] of [[20, 9, G[3]], [21, 9, G[3]], [20, 10, G[2]], [21, 10, G[4]], [20, 11, G[2]], [21, 11, G[2]]] as [number, number, number][]) crown.set(x, y, c);
   const brim = new Img(N, N);
@@ -196,7 +198,7 @@ function elderBase(): { back: Img; body: Img; neck: Img; head: Img; front: Img; 
   for (const [x, y] of [[2, 15], [3, 15], [46, 15], [45, 15], [2, 16]] as P2[]) brim.set(x, y, L[1]);
   // a sprig of herbs tucked in the band
   for (const [x, y, c] of [[30, 8, F[3]], [31, 7, F[4]], [32, 6, F[3]], [31, 9, F[2]], [33, 7, R5.rose[3]]] as [number, number, number][]) crown.set(x, y, c);
-  const hat = layer(rampOut(crown), rampOut(brim));
+  const hat = layer(rampOut(brim), rampOut(crown));
   return { back, body, neck: neck(), head: hd, front, hat };
 }
 
@@ -235,22 +237,16 @@ function merchantBase(): { back: Img; body: Img; neck: Img; head: Img; front: Im
     if (scarf.get(x, y)) scarf.set(x, y, C.white);
     if (knot.get(x, y)) knot.set(x, y, C.white);
   }
-  // a pencil tucked behind the ear
-  const pencil = new Img(N, N);
-  line(pencil, 13, 20, 19, 17, R5.gold[3]);
-  pencil.set(19, 17, R5.earth[4]);
-  pencil.set(20, 17, INK);
-  pencil.set(13, 20, R5.rose[3]);
   const hat = layer(rampOut(knot), rampOut(scarf));
   // shadow of the bangs on the forehead
   hd.each((x, y) => {
     if (y <= 19) hd.set(x, y, SK[2]);
   });
-  return { back, body: layer(body, rampOut(book)), neck: neck(), head: hd, front: layer(front, rampOut(pencil)), hat };
+  return { back, body: layer(body, rampOut(book)), neck: neck(), head: hd, front, hat };
 }
 
 const FACES: Record<'elder' | 'merchant', FaceSpec> = {
-  elder: { iris: R5.leather, brow: R5.ash[2], near: [19, 22], far: [27, 22], mouth: [27, 30], age: true },
+  elder: { iris: R5.leather, brow: R5.ash[2], near: [19, 22], far: [27, 22], mouth: [27, 30], age: true, softSmile: true },
   merchant: { iris: R5.forest, brow: R5.leather[2], near: [19, 22], far: [27, 22], mouth: [27, 30], freckles: true },
 };
 

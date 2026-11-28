@@ -144,6 +144,24 @@ export class Painter {
           light[i] = v + (s.o.bias ?? 0);
         }
     });
+    // smooth the light inside each shape so band edges run clean
+    for (let pass = 0; pass < 3; pass++) {
+      const src = light.slice();
+      for (let y = 0; y < h; y++)
+        for (let x = 0; x < w; x++) {
+          const i = y * w + x, k = this.id[i];
+          if (k < 0) continue;
+          let sum = src[i] * 2, n = 2;
+          for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+            const j = (y + dy) * w + x + dx;
+            if (this.at(x + dx, y + dy) === k) {
+              sum += src[j];
+              n++;
+            }
+          }
+          light[i] = sum / n;
+        }
+    }
     // quantise
     for (let i = 0; i < w * h; i++) {
       const k = this.id[i];
@@ -153,6 +171,16 @@ export class Painter {
       const step = v > 0.93 && s.o.shine ? 4 : v > 0.74 ? 3 : v > 0.42 ? 2 : 1;
       out.px[i] = s.ramp[step];
     }
+    // clean-up: a lone pixel whose four neighbours (same shape) agree on another shade takes it
+    for (let y = 1; y < h - 1; y++)
+      for (let x = 1; x < w - 1; x++) {
+        const i = y * w + x, k = this.id[i];
+        if (k < 0) continue;
+        const ns = [i - 1, i + 1, i - w, i + w];
+        if (ns.some((j) => this.id[j] !== k)) continue;
+        const c0 = out.px[ns[0]];
+        if (c0 !== out.px[i] && ns.every((j) => out.px[j] === c0)) out.px[i] = c0;
+      }
     // contact lines: a covered shape darkens where it meets the shape in front of it
     const res = out.clone();
     for (let y = 0; y < h; y++)

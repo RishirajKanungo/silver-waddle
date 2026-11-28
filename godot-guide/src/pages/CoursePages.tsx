@@ -7,7 +7,7 @@ import { allItems } from './items';
 import { ProblemCard } from '../ui/Problem';
 import type { Module } from '../content/types';
 import { Stage } from '../ui/lesson/Stage';
-import { journey, REGION, sceneFor, SCENE_LABEL } from '../ui/lesson/scenes';
+import { journeyAt, REGION, sceneFor, SCENE_LABEL } from '../ui/lesson/scenes';
 import { PixelIcon } from '../ui/lesson/PixelIcon';
 import { Logo } from '../ui/lesson/Logo';
 import '../ui/lesson/lesson.css';
@@ -26,6 +26,7 @@ function Meter({ value, label }: { value: number; label?: string }) {
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 const smallScale = () => 2;
 const thumbScale = () => 1;
+const homeJourney = journeyAt(0.76);
 
 type ModState = 'done' | 'active' | 'new';
 function modState(m: Module, nextModuleId?: string): ModState {
@@ -47,7 +48,7 @@ export function Home() {
     <div className="page home">
       <section className="home-hero">
         <div className="hh-banner">
-          <Stage scene={journey} height={72} label="Kai, Lyra and Bram travel along a meadow path" className="hh-stage" />
+          <Stage scene={homeJourney} height={72} label="Kai, Lyra and Bram travel along a meadow path" className="hh-stage" />
           <h1 className="hh-title">
             <Logo scale={2} />
             <span className="hh-sub">Godot Action RPG</span>

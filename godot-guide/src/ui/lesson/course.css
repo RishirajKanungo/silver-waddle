@@ -6,7 +6,7 @@
 .hh-banner { position: relative; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--jw-ink); background: #2c7a3c; }
 .hh-stage canvas { width: 100%; }
 .hh-title {
-  position: absolute; left: 50%; top: 12px; transform: translateX(-50%); margin: 0; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  position: absolute; left: 5%; top: 50%; transform: translateY(-58%); margin: 0; display: flex; flex-direction: column; align-items: center; gap: 2px;
   padding: 8px 18px 8px; background: rgba(20, 24, 51, 0.78); border: 2px solid var(--jw-border); border-radius: 7px; box-shadow: 0 0 0 1px var(--jw-ink);
 }
 .hh-sub { font-family: var(--pixel); font-size: 13px; font-weight: 400; letter-spacing: 0.08em; color: var(--jw-muted); text-transform: uppercase; text-shadow: 1px 1px 0 var(--jw-ink); white-space: nowrap; }
@@ -72,12 +72,16 @@
 .practice-card b { display: inline-flex; align-items: center; gap: 8px; }
 
 @media (max-width: 720px) {
-  .hh-title { top: 8px; padding: 6px 12px; }
+  .hh-title { position: relative; left: auto; top: auto; transform: none; width: fit-content; margin: -30px auto 0; padding: 6px 12px; }
+  .hh-banner { overflow: visible; background: none; box-shadow: none; }
+  .hh-stage { border-radius: 10px; box-shadow: 0 0 0 1px var(--jw-ink); }
+  .hh-title .logo-px { width: 160px !important; height: 48px !important; }
   .logo-word { font-size: 26px; }
   .hh-sub { font-size: 11px; }
   .worldmap ol { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .wm-item:nth-child(4)::before { display: none; }
   .trail-row { grid-template-columns: 36px minmax(0, 1fr); gap: 4px 12px; }
   .trail-row .mod-stats, .trail-row .meter { grid-column: 2; }
+  .trail-row .trail-node { align-self: start; grid-row: 1 / span 3; }
   .region-plate h2 { font-size: 16px; }
 }
