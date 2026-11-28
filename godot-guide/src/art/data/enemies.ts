@@ -3,6 +3,9 @@ import type { ArtModule, SheetDef } from '../types';
 import { C, Img, RAMPS, ballShade, blit, ellipse, line, outline, poly, rect, rng, rowSheet, toRGBA, type Ramp } from './lib';
 import { charLegend, drawBlade, g, renderPose, sideLegs, type CharDef, type Pose } from './rig';
 import { sparkle } from './poses';
+import { batRows, slimeRows } from './bestiary_small';
+import { skeletonRows } from './bestiary_skeleton';
+import { golemRows } from './bestiary_golem';
 
 const PI = Math.PI;
 type Entry = ArtModule['sheets'][number];
@@ -404,16 +407,13 @@ function golemAnims() {
 
 export const ART: ArtModule = {
   sheets: [
-    sheetOf('slime', 'Slime', 'assets/enemies/slime.png', 16, 16, 4, slimeAnims, { origin: [8, 15], notes: 'Rows: idle (3), hop (4), hurt (1), die (4). Pivot at the base (8, 15). Squash on landing, stretch in the air.' }),
-    sheetOf('bat', 'Bat', 'assets/enemies/bat.png', 16, 16, 4, () => [
-      { name: 'fly', fps: 12, loop: true, frames: [0, 1, 2, 3].map((k) => bat(k)) },
-      { name: 'hurt', fps: 8, loop: false, frames: [bat(1, true)] },
-    ], { origin: [8, 8], notes: 'Flaps in 4 frames; pivot at the body centre (8, 8). Bob it with a sine wave for a fluttering flight path.' }),
-    sheetOf('skeleton', 'Skeleton', 'assets/enemies/skeleton.png', 32, 32, 4, skeletonAnims, {
+    sheetOf('slime', 'Slime', 'assets/enemies/slime.png', 16, 16, 4, slimeRows, { origin: [8, 15], notes: 'Rows: idle (3), hop (4), hurt (1), die (4). Pivot at the base (8, 15). Squash on landing, stretch in the air.' }),
+    sheetOf('bat', 'Bat', 'assets/enemies/bat.png', 16, 16, 4, batRows, { origin: [8, 8], notes: 'Flaps in 4 frames; pivot at the body centre (8, 8). Bob it with a sine wave for a fluttering flight path.' }),
+    sheetOf('skeleton', 'Skeleton', 'assets/enemies/skeleton.png', 32, 32, 4, skeletonRows, {
       origin: [16, 30],
       notes: 'Faces right (flip_h for left). The windup is the telegraph: it rears back and its eye flares red. Attack frame 2 is the hit frame. Pivot (16, 30).',
     }),
-    sheetOf('golem', 'Stone golem (boss)', 'assets/enemies/golem.png', 48, 48, 4, golemAnims, {
+    sheetOf('golem', 'Ruin golem (boss)', 'assets/enemies/golem.png', 48, 48, 4, golemRows, {
       origin: [24, 46],
       notes: 'Boss, 48×48, faces the camera. Windup (3 frames) raises both fists with red eyes and a blazing core: the player\'s cue to dodge. Slam frame 2 is the impact. Stagger is the dazed, punishable state. Pivot (24, 46).',
     }),

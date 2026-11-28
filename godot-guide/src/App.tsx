@@ -4,15 +4,19 @@ import { progress } from './progress/store';
 import { useProgress } from './ui/hooks';
 import { Home, ModulePage, ProblemSetPage, ProblemsIndex, NotFound } from './pages/CoursePages';
 import { LessonPage } from './pages/LessonPage';
-import { DrillsIndex, DrillSession, ReviewPage, InterviewPage, ReferencePage, ProgressPage } from './pages/PracticePages';
+import { DrillsIndex, DrillSession, ReviewPage, InterviewPage, ProgressPage } from './pages/PracticePages';
 import { AssetLibrary } from './pages/AssetLibrary';
 import { GamePage } from './pages/GamePage';
+import { CodexPage, TopicPage } from './pages/CodexPage';
+import { CommandPalette, SearchButton } from './ui/codex/CommandPalette';
+import { CodexDrawer } from './ui/codex/CodexDrawer';
 import type { Module } from './content/types';
 
-// Plain #name routes: #home, #m-c02, #l-c02-1, #ps-c02, #drill-mv-speed, #questions-c02, #game, #assets
+// Plain #name routes: #home, #m-c02, #l-c02-1, #ps-c02, #drill-mv-speed, #questions-c02, #game, #assets,
+// #asset-hero (library open at that asset's tab), #codex, #codex-glossary, #t-audio (a Codex topic); #ref is an alias of #codex
 function parse(hash: string): [string, string] {
   const t = hash.replace(/^#/, '');
-  for (const p of ['m-', 'l-', 'ps-', 'drill-', 'questions-']) if (t.startsWith(p)) return [p.slice(0, -1), t.slice(p.length)];
+  for (const p of ['m-', 'l-', 'ps-', 'drill-', 'questions-', 't-', 'asset-', 'codex-']) if (t.startsWith(p)) return [p.slice(0, -1), t.slice(p.length)];
   return [t || 'home', ''];
 }
 
@@ -24,7 +28,7 @@ const NAV: [string, string][] = [
   ['drills', 'Drills'],
   ['questions', 'Questions'],
   ['assets', 'Assets'],
-  ['ref', 'Reference'],
+  ['codex', 'Codex'],
   ['progress', 'Progress'],
 ];
 
@@ -65,13 +69,25 @@ export default function App() {
   else if (page === 'drill') body = <DrillSession key={arg} id={arg} />;
   else if (page === 'review') body = <ReviewPage />;
   else if (page === 'questions') body = <InterviewPage key={arg} module={arg || undefined} />;
-  else if (page === 'assets') body = <AssetLibrary />;
+  else if (page === 'assets' || page === 'asset') body = <AssetLibrary key={arg} focus={arg || undefined} />;
   else if (page === 'game') body = <GamePage />;
-  else if (page === 'ref') body = <ReferencePage />;
+  else if (page === 'codex' || page === 'ref') body = <CodexPage tab={arg === 'glossary' ? 'glossary' : 'topics'} />;
+  else if (page === 't') body = <TopicPage key={arg} id={arg} />;
   else if (page === 'progress') body = <ProgressPage />;
   else body = <Home />;
   const due = progress.due().length;
-  const navActive = page === 'l' || page === 'm' || page === 'ps' ? (page === 'ps' ? 'problems' : 'home') : page === 'drill' ? 'drills' : page;
+  const navActive =
+    page === 'l' || page === 'm' || page === 'ps'
+      ? page === 'ps'
+        ? 'problems'
+        : 'home'
+      : page === 'drill'
+        ? 'drills'
+        : page === 'ref' || page === 't'
+          ? 'codex'
+          : page === 'asset'
+            ? 'assets'
+            : page;
   return (
     <div className="app">
       <header className="top">
@@ -92,11 +108,14 @@ export default function App() {
             </a>
           ))}
         </nav>
+        <SearchButton />
       </header>
       <div className={'shell' + (sideModule ? ' with-side' : '')}>
         {sideModule && <Sidebar m={sideModule} active={activeLesson} />}
         <main>{body}</main>
       </div>
+      {page === 'l' && activeLesson && <CodexDrawer lessonId={activeLesson} />}
+      <CommandPalette />
     </div>
   );
 }

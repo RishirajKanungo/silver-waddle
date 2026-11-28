@@ -1,7 +1,6 @@
-// World objects (chests, pots, levers, the save crystal, coins…) and inventory/menu icons.
+// World objects (chests, pots, levers, the save crystal, coins…). The item icons live with the UI art.
 import type { ArtModule } from '../types';
 import { C, Img, RAMPS, ballShade, blit, ellipse, hline, line, outline, poly, rect, ring, toRGBA, vline, grid, type Ramp, packSheet } from './lib';
-import { drawBlade, drawMace, drawStaff } from './rig';
 import { sparkle } from './poses';
 
 const PI = Math.PI;
@@ -203,172 +202,6 @@ const OBJECT_TILES = {
   heart: 9, heart_half: 10, heart_empty: 11, key: 12, pot_shards: 13, save_crystal: 16, coin: 20,
 };
 
-// ======================================================================================== icons
-const ELEMENT: Record<string, Ramp> = {
-  fire: [C.red1, C.red2, C.red3, C.gold3],
-  ice: [C.blu1, C.tea2, C.tea3, C.white],
-  bolt: [C.gold1, C.gold2, C.gold3, C.white],
-  heal: [C.grn1, C.grn2, C.grn3, C.white],
-  wind: [C.tea1, C.grn2, C.grn3, C.tea3],
-  earth: [C.brn1, C.brn2, C.brn3, C.snd2],
-};
-function shard(r: Ramp, mark: (img: Img) => void) {
-  const img = W16();
-  poly(img, [[8, 1], [12, 6], [10, 14], [6, 14], [4, 6]], (x, y) => (x < 7 ? (y < 7 ? r[3] : r[2]) : x < 9 ? (y < 6 ? r[3] : r[2]) : y < 9 ? r[1] : r[0]));
-  line(img, 8, 1, 7, 14, (t) => (t < 0.4 ? C.white : 0));
-  mark(img);
-  return outline(img);
-}
-function flask(r: Ramp) {
-  const img = W16();
-  ballShade(img, 8, 10, 4.6, 4.2, r);
-  rect(img, 6, 2, 4, 4, C.tea3);
-  vline(img, 6, 2, 5, C.white);
-  rect(img, 6, 1, 4, 2, C.brn2);
-  hline(img, 6, 9, 1, C.brn3);
-  img.set(6, 8, C.white);
-  img.set(6, 9, C.white);
-  hline(img, 4, 12, 7, r[3]);
-  return outline(img);
-}
-function icons(): { img: Img; names: string[] } {
-  const L: [string, Img][] = [];
-  const add = (n: string, img: Img) => L.push([n, img]);
-  const icon = (f: (img: Img) => void) => {
-    const img = W16();
-    f(img);
-    return outline(img);
-  };
-  add('sword', icon((i) => drawBlade(i, { x: 4, y: 12, a: -PI / 4 }, { len: 11 })));
-  add('staff', icon((i) => drawStaff(i, { x: 5, y: 11, a: -PI / 4 }, { len: 8, under: 4 })));
-  add('mace', icon((i) => drawMace(i, { x: 4, y: 12, a: -PI / 4 }, { len: 6 })));
-  add('shield', (() => {
-    const img = W16();
-    poly(img, [[2, 2], [14, 2], [14, 8], [8, 15], [2, 8]], (x, y) => (x < 8 ? (y < 5 ? C.blu3 : C.blu2) : C.blu1));
-    hline(img, 2, 13, 2, C.stn3);
-    vline(img, 7, 4, 12, C.gold2);
-    hline(img, 4, 11, 6, C.gold2);
-    img.set(7, 6, C.gold3);
-    return outline(img);
-  })());
-  add('helmet', icon((i) => {
-    ballShade(i, 8, 9, 6, 6, RAMPS.steel);
-    for (let x = 0; x < 16; x++) for (let y = 10; y < 16; y++) i.set(x, y, 0);
-    hline(i, 1, 14, 10, C.stn1);
-    hline(i, 2, 13, 11, C.stn2);
-    rect(i, 7, 3, 2, 8, C.red2);
-    vline(i, 7, 3, 9, C.red3);
-  }));
-  add('armor', icon((i) => {
-    poly(i, [[2, 3], [6, 2], [8, 4], [10, 2], [14, 3], [13, 8], [12, 14], [4, 14], [3, 8]], (x, y) => (x < 8 ? (y < 7 ? C.stn3 : C.stn2) : C.stn1));
-    vline(i, 8, 4, 13, C.stn0);
-    hline(i, 4, 11, 10, C.brn1);
-    i.set(8, 10, C.gold2);
-    i.set(5, 5, C.white);
-  }));
-  add('boots', icon((i) => {
-    for (const ox of [1, 8]) {
-      rect(i, ox + 1, 3, 4, 8, C.brn2);
-      rect(i, ox + 1, 10, 6, 3, C.brn2);
-      vline(i, ox + 1, 3, 12, C.brn3);
-      hline(i, ox + 1, ox + 6, 13, C.brn0);
-      hline(i, ox + 1, ox + 4, 4, C.gold2);
-    }
-  }));
-  add('ring', icon((i) => {
-    ring(i, 8, 10, 2.4, 4.3, (x, y) => (x + y < 17 ? C.gold3 : C.gold1));
-    poly(i, [[8, 2], [11, 5], [8, 8], [5, 5]], (x, y) => (x < 8 ? C.red3 : y < 5 ? C.red2 : C.red1));
-    i.set(7, 4, C.white);
-  }));
-  add('amulet', icon((i) => {
-    ring(i, 8, 5, 4.5, 5.3, C.gold2, PI, PI * 2);
-    ring(i, 8, 5, 4.5, 5.3, C.gold2, -PI, 0);
-    for (let y = 0; y < 6; y++) for (let x = 0; x < 16; x++) if (y > 4) i.set(x, y, 0);
-    ballShade(i, 8, 11, 3.2, 3.2, [C.blu0, C.tea1, C.tea2, C.tea3]);
-    ring(i, 8, 11, 3, 4, C.gold2);
-    i.set(7, 10, C.white);
-  }));
-  add('potion', flask([C.red0, C.red1, C.red2, C.red3]));
-  add('ether', flask([C.blu0, C.blu1, C.blu2, C.blu3]));
-  add('revive_feather', icon((i) => {
-    for (let t = 0; t <= 1; t += 0.04) {
-      const x = 3 + t * 9, y = 14 - t * 11 - Math.sin(t * PI) * 1.5;
-      const w = Math.sin(t * PI) * 3.2;
-      line(i, x, y, x - w * 0.6, y - w, t > 0.5 ? C.white : C.stn3);
-      line(i, x, y, x + w, y + w * 0.4, C.gold3);
-    }
-    line(i, 2, 15, 12, 3, (t) => (t < 0.3 ? C.gold1 : C.gold2));
-  }));
-  add('key', keyImg());
-  add('coin', coin(0));
-  add('bag', icon((i) => {
-    ballShade(i, 8, 10, 6, 5, [C.brn0, C.brn1, C.brn2, C.brn3]);
-    rect(i, 6, 3, 4, 3, C.brn2);
-    hline(i, 5, 10, 5, C.gold2);
-    i.set(4, 2, C.brn2);
-    i.set(11, 2, C.brn2);
-    hline(i, 6, 9, 9, C.brn1);
-  }));
-  add('shard_fire', shard(ELEMENT.fire, (i) => {
-    i.set(8, 8, C.gold3);
-    i.set(8, 9, C.white);
-  }));
-  add('shard_ice', shard(ELEMENT.ice, (i) => sparkle(i, 8, 9, 1, C.white, C.tea3)));
-  add('shard_bolt', shard(ELEMENT.bolt, (i) => line(i, 9, 5, 7, 9, C.white)));
-  add('shard_heal', shard(ELEMENT.heal, (i) => {
-    hline(i, 7, 9, 9, C.white);
-    vline(i, 8, 8, 10, C.white);
-  }));
-  add('shard_wind', shard(ELEMENT.wind, (i) => {
-    hline(i, 6, 9, 7, C.white);
-    hline(i, 7, 10, 10, C.white);
-  }));
-  add('shard_earth', shard(ELEMENT.earth, (i) => {
-    i.set(7, 9, C.grn3);
-    i.set(9, 9, C.grn3);
-    i.set(8, 8, C.grn2);
-  }));
-  add('gear_slot', (() => {
-    const i = W16();
-    rect(i, 1, 1, 14, 14, C.stn0);
-    rect(i, 2, 2, 12, 12, C.blu0);
-    for (let k = 2; k < 14; k += 3) {
-      i.set(k, 2, C.stn2);
-      i.set(2, k, C.stn2);
-      i.set(k, 13, C.stn1);
-      i.set(13, k, C.stn1);
-    }
-    for (const [x, y] of [[1, 1], [14, 1], [1, 14], [14, 14]]) i.set(x, y, 0);
-    return i;
-  })());
-  add('skill_scroll', icon((i) => {
-    rect(i, 3, 4, 10, 8, C.snd2);
-    hline(i, 3, 12, 4, C.skin3);
-    for (const y of [6, 8, 10]) hline(i, 5, y === 10 ? 8 : 11, y, C.brn1);
-    for (const x of [2, 13]) {
-      rect(i, x, 3, 1, 10, C.brn2);
-      i.set(x, 3, C.brn3);
-    }
-    i.set(10, 10, C.red2);
-    i.set(11, 10, C.red2);
-    i.set(10, 11, C.red1);
-  }));
-  add('map', icon((i) => {
-    poly(i, [[1, 3], [5, 2], [10, 4], [15, 3], [15, 13], [10, 14], [5, 12], [1, 13]], (x) => (x < 5 ? C.snd2 : x < 10 ? C.snd1 : C.snd2));
-    line(i, 3, 10, 7, 7, C.red2);
-    line(i, 7, 7, 11, 9, C.red2);
-    i.set(12, 7, C.red1);
-    i.set(11, 6, C.red1);
-    i.set(13, 8, C.red1);
-    i.set(11, 8, C.red1);
-    i.set(13, 6, C.red1);
-    vline(i, 5, 3, 12, C.brn2);
-    vline(i, 10, 4, 13, C.brn2);
-  }));
-  return { img: packSheet(L.map(([, img]) => img), 8, 16, 16, 3), names: L.map(([n]) => n) };
-}
-const ICON_NAMES = icons().names;
-
 export const ART: ArtModule = {
   sheets: [
     {
@@ -384,14 +217,6 @@ export const ART: ArtModule = {
         notes: 'Interactables. Two-state objects sit side by side (chest closed/open, lever off/on, switch off/on); the save crystal and coin loop. Hearts come full, half and empty for a HUD.',
       },
       render: () => toRGBA(objectsSheet()),
-    },
-    {
-      def: {
-        id: 'icons', kind: 'icon', title: 'Item and menu icons', file: 'assets/ui/icons.png', frameW: 16, frameH: 16, cols: 8, rows: 3,
-        tiles: Object.fromEntries(ICON_NAMES.map((n, i) => [n, i])),
-        notes: 'Use an AtlasTexture per icon (region = column*16, row*16, 16, 16) or a TextureRect with a region. The six elemental shards match the battle system\'s elements.',
-      },
-      render: () => toRGBA(icons().img),
     },
   ],
 };

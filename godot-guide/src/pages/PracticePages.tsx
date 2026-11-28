@@ -592,7 +592,8 @@ function PracticeQ({ q, onRate }: { q: InterviewQ; onRate: (r: Rating) => void }
 
 // ------------------------------------------------------------------ reference
 
-export function ReferencePage() {
+/** The glossary: every definition, theorem and result from the lessons. `embedded` drops the page chrome (the Codex shows it as a tab). */
+export function ReferencePage({ embedded }: { embedded?: boolean } = {}) {
   const [q, setQ] = useState('');
   const groups = MODULES.map((m) => ({
     m,
@@ -604,10 +605,17 @@ export function ReferencePage() {
   })).filter((g) => g.items.length);
   const match = (s: string) => !q.trim() || s.toLowerCase().includes(q.trim().toLowerCase());
   return (
-    <div className="page narrow reference">
-      <h1>Reference</h1>
-      <p className="lede">Every definition, theorem and result from the lessons, in course order.</p>
-      <input className="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter, e.g. rank, eigen, softmax" aria-label="filter" />
+    <div className={embedded ? 'reference glossary' : 'page narrow reference'}>
+      {embedded ? (
+        <p className="muted glossary-lede">Every definition, rule and result from the lessons, in course order.</p>
+      ) : (
+        <>
+          <h1>Glossary</h1>
+          <p className="lede">Every definition, rule and result from the lessons, in course order.</p>
+        </>
+      )}
+      <input className="search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter, e.g. signal, delta, move_and_slide" aria-label="Filter the glossary" />
+      {!groups.some(({ m, items }) => items.some(({ c, l }) => match(c.md + ' ' + (c.title ?? '') + ' ' + l.title + ' ' + m.title))) && <p className="muted">Nothing in the glossary matches “{q}”.</p>}
       {groups.map(({ m, items }) => {
         const shown = items.filter(({ c, l }) => match(c.md + ' ' + (c.title ?? '') + ' ' + l.title + ' ' + m.title));
         if (!shown.length) return null;
