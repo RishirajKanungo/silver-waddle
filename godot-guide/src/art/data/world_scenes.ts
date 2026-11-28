@@ -3,7 +3,7 @@
 // Cast shadows are drawn by darkening the ground along its ramp, as a shadow layer would in Godot.
 import type { RGBAImage } from '../types';
 import { Img, blit, toRGBA } from './lib';
-import { A, CR, GD, Sheet, T, TC, TERRAIN, castShadow, shadePx } from './world_lib';
+import { A, CR, D, GD, N, S, ST, Sheet, T, TC, TERRAIN, castShadow, shadePx } from './world_lib';
 import { overworldSheet } from './world_overworld';
 import { dungeonSheet } from './world_dungeon';
 import { darker, lighter, bayer } from './lib';
@@ -194,67 +194,92 @@ function lightPass(img: Img, lights: [number, number, number][], ambient = -1.3,
       else if (v > 0.85 && bayer(x, y) < 0.5) img.set(x, y, lighter(c, 1));
     }
 }
+/**
+ * Coloured light (like PointLight2D over a CanvasModulate): blue-grey stone near a fire takes the warm
+ * stone or dusk ramp at the same step, and near crystals the navy or crystal ramp.
+ */
+function tintPass(img: Img, warm: [number, number, number][], cool: [number, number, number][]) {
+  const idx = new Map<number, number>();
+  ST.forEach((c, k) => idx.set(c, k));
+  for (let y = 0; y < img.h; y++)
+    for (let x = 0; x < img.w; x++) {
+      const k = idx.get(img.get(x, y));
+      if (k === undefined) continue;
+      let wv = 0, cv = 0;
+      for (const [lx, ly, r] of warm) wv = Math.max(wv, 1 - Math.hypot(x - lx, (y - ly) * 1.15) / r);
+      for (const [lx, ly, r] of cool) cv = Math.max(cv, 1 - Math.hypot(x - lx, (y - ly) * 1.15) / r);
+      const b = bayer(x, y) * 0.1;
+      if (wv > 0.55 + b) img.set(x, y, D[Math.min(4, k + 1)]);
+      else if (wv > 0.15 + b) img.set(x, y, S[k]);
+      else if (cv > 0.6 + b) img.set(x, y, CR[Math.max(1, k)]);
+      else if (cv > 0.2 + b) img.set(x, y, N[Math.min(4, k + 1)]);
+    }
+}
 /** A crystal-ruin chamber: carved walls with torches and runes, a sealed floor, a pit, pillars and crystals. */
 export function demoDungeon(): RGBAImage {
   const dg = dungeonSheet();
   const sc = new Scene();
   const COLS = 20, ROWS = 12;
-  const floors = ['floor', 'floor', 'floor2', 'floor', 'floor4', 'floor', 'floor3', 'floor2', 'floor', 'floor_cracked', 'floor', 'floor4'];
+  const floors = ['floor', 'floor', 'floor2', 'floor', 'floor4', 'floor', 'floor3', 'floor2', 'floor', 'floor_cracked', 'floor', 'floor'];
   for (let y = 0; y < ROWS; y++)
-    for (let x = 0; x < COLS; x++) {
-      let n = pick(floors, x, y);
-      if (y === 3) n = 'floor_shadow';
-      sc.tile(dg, n, x, y);
-    }
-  // walls: back wall (rows 0-1 top, row 2 face), side walls (2 columns), front wall (row 11)
+    for (let x = 0; x < COLS; x++) sc.tile(dg, y === 3 ? 'floor_shadow' : pick(floors, x, y), x, y);
+  // walls: back wall (row 0 top, rows 1-2 a 2-high face), side walls (2 columns), front wall (row 11)
   for (let x = 0; x < COLS; x++) {
-    sc.tile(dg, 'wall_top_c', x, 0);
-    sc.tile(dg, x < 2 || x > 17 ? 'wall_top_c' : 'wall_top_b', x, 1);
+    sc.tile(dg, x < 2 || x > 17 ? 'wall_top_c' : 'wall_top_b', x, 0);
     sc.tile(dg, x < 2 || x > 17 ? 'wall_top_c' : 'wall_top_t', x, 11);
   }
-  for (let y = 2; y < 11; y++) {
+  for (let y = 1; y < 11; y++) {
     sc.tile(dg, 'wall_top_c', 0, y);
     sc.tile(dg, 'wall_top_r', 1, y);
     sc.tile(dg, 'wall_top_l', 18, y);
     sc.tile(dg, 'wall_top_c', 19, y);
   }
-  sc.tile(dg, 'wall_inner_br', 1, 1);
-  sc.tile(dg, 'wall_inner_bl', 18, 1);
+  sc.tile(dg, 'wall_inner_br', 1, 0);
+  sc.tile(dg, 'wall_inner_bl', 18, 0);
   sc.tile(dg, 'wall_inner_tr', 1, 11);
   sc.tile(dg, 'wall_inner_tl', 18, 11);
-  const face = ['wall_face_l', 'wall_face', 'wall_face', 'torch', 'wall_face', 'wall_face_rune', 'wall_face', 'door_open', 'wall_face', 'wall_face_vein', 'wall_face', 'torch', 'wall_face', 'wall_face_cracked', 'wall_face', 'wall_face_r'];
-  face.forEach((n, i) => sc.tile(dg, n, 2 + i, 2));
+  for (let i = 0; i < 16; i++) {
+    const e = i === 0 ? '_l' : i === 15 ? '_r' : '';
+    sc.tile(dg, i === 3 || i === 12 ? 'torch_top' : 'wall_face_top' + e, 2 + i, 1);
+    const low = ['', '', '', '', '', 'wall_face_rune', '', 'door_open', '', '', 'wall_face_vein', '', '', 'wall_face_cracked', '', ''][i];
+    sc.tile(dg, low || 'wall_face_base' + e, 2 + i, 2);
+  }
+  // steps up to the doorway
+  sc.tile(dg, 'stairs_up', 9, 3);
   // the seal in the middle with veins running to it
   sc.blockAt(dg, [['seal_tl', 'seal_tr'], ['seal_bl', 'seal_br']], 9 * T, 6 * T);
-  for (const x of [5, 6, 7, 8]) sc.tile(dg, 'floor_vein', x, 7);
-  for (const y of [4, 5]) sc.tile(dg, 'floor_vein_v', 9, y);
+  for (const x of [4, 5, 6, 7, 8]) sc.tile(dg, 'floor_vein', x, 7);
+  for (const x of [11, 12]) sc.tile(dg, 'floor_vein', x, 7);
+  sc.tile(dg, 'floor_vein_v', 9, 5);
+  sc.tile(dg, 'floor_vein_v', 10, 8);
+  sc.tile(dg, 'floor_vein_v', 10, 9);
   // pit at the right
-  sc.blockAt(dg, [['pit_tl', 'pit_t', 'pit_tr'], ['pit_l', 'pit_c', 'pit_r'], ['pit_bl', 'pit_b', 'pit_br']], 13 * T, 7 * T);
-  sc.tile(dg, 'spikes_up', 3, 9);
-  sc.tile(dg, 'spikes_down', 4, 9);
-  sc.tile(dg, 'spikes_up', 5, 9);
-  sc.tile(dg, 'plate_down', 12, 4);
+  sc.blockAt(dg, [['pit_tl', 'pit_t', 'pit_tr'], ['pit_l', 'pit_c', 'pit_r'], ['pit_bl', 'pit_b', 'pit_br']], 14 * T, 8 * T);
+  for (const x of [3, 4, 5]) sc.tile(dg, x === 4 ? 'spikes_down' : 'spikes_up', x, 10);
+  sc.tile(dg, 'plate_down', 13, 5);
   // props
   const prop = (name: string | string[][], x: number, y: number, sh = 6) => {
     const rows = typeof name === 'string' ? [[name]] : name;
     sc.shadow(x + 3, y - 1, sh, 2.5);
     sc.prop(y, () => sc.blockAt(dg, rows, x - 8, y - rows.length * T));
   };
-  prop([['pillar_top'], ['pillar_base']], 72, 92, 7);
-  prop([['pillar_top'], ['pillar_base']], 232, 92, 7);
-  prop([['pillar_broken_top'], ['pillar_broken_base']], 72, 168, 7);
-  prop('crystal_cluster', 42, 76);
-  prop('crystal_small', 54, 82, 4);
-  prop('crystal_cluster', 276, 152);
-  prop('crystal_small', 262, 160, 4);
-  prop('rubble', 252, 76);
-  prop('brazier', 120, 150);
-  prop('brazier', 200, 150);
+  prop([['pillar_top'], ['pillar_base']], 72, 94, 7);
+  prop([['pillar_top'], ['pillar_base']], 248, 94, 7);
+  prop([['pillar_broken_top'], ['pillar_broken_base']], 120, 160, 7);
+  prop('crystal_cluster', 44, 78);
+  prop('crystal_small', 56, 84, 4);
+  prop('crystal_cluster', 262, 120);
+  prop('crystal_small', 274, 126, 4);
+  prop('crystal_small', 210, 168, 4);
+  prop('rubble', 216, 76);
+  prop('rubble', 50, 150);
+  prop('brazier', 112, 104);
+  prop('brazier', 208, 104);
   sc.flush();
   const glow = new Set<number>([...CR, ...TC.slice(2), ...GD.slice(2), A[4]]);
-  lightPass(sc.img, [
-    [8 + 5 * T, 2 * T + 6, 52], [8 + 13 * T, 2 * T + 6, 52], [160, 112, 54], [120, 140, 40], [200, 140, 40],
-    [42, 70, 34], [276, 146, 34], [8 + 7 * T, 2 * T + 8, 30], [8 + 11 * T, 2 * T + 8, 26],
-  ], -1.3, glow);
+  const fire: [number, number, number][] = [[8 + 5 * T, T + 6, 50], [8 + 14 * T, T + 6, 50], [112, 96, 46], [208, 96, 46]];
+  const crystal: [number, number, number][] = [[160, 112, 50], [44, 72, 40], [262, 114, 40], [210, 162, 26], [8 + 12 * T, 2 * T + 8, 22], [8 + 7 * T, 2 * T + 8, 22]];
+  lightPass(sc.img, [...fire, ...crystal], -0.9, glow);
+  tintPass(sc.img, fire, crystal);
   return sc.rgba();
 }

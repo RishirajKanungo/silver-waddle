@@ -424,11 +424,12 @@ export function golem(p: GolemPose, S = 1): Img {
     const lit = new Map<number, number>([[ST[1], K[1]], [ST[2], K[2]], [ST[3], K[3]], [ST[4], K[4]]]);
     const reach = S;
     const src = img.clone();
+    const open = (x: number, y: number) => cavL.get(x, y) && !lit.has(src.get(x, y)) && src.get(x, y) !== ST[0];
     src.each((x, y, c) => {
       if (!lit.has(c)) return;
       let near = 99;
       for (let j = -reach - 1; j <= reach + 1; j++)
-        for (let i = -reach - 1; i <= reach + 1; i++) if (cavL.get(x + i, y + j) && Math.max(Math.abs(i), Math.abs(j)) < near) near = Math.max(Math.abs(i), Math.abs(j));
+        for (let i = -reach - 1; i <= reach + 1; i++) if (open(x + i, y + j) && Math.max(Math.abs(i), Math.abs(j)) < near) near = Math.max(Math.abs(i), Math.abs(j));
       if (near > reach + 1) return;
       // only faces that look towards the core (the arch's inner rim), not the stone hiding behind it
       if (near <= 1 || (near === 2 && (x + y) & 1)) img.set(x, y, lit.get(c)!);

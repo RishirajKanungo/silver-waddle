@@ -7,7 +7,7 @@ import type { ArtModule } from '../types';
 import { R5, Img, ballShade, ellipse, hline, line, poly, rect, toRGBA, packSheet, vline } from './lib';
 import { INK, WHITE, rim, twinkle } from './fxui_kit';
 
-const { steel: STL, gold: GLD, leather: LTH, crimson: CRM, crystal: CRY, water: WAT, forest: FOR, violet: VIO, earth: EAR, ash: ASH, navy: NAV, terracotta: TER, rose: ROS, moss: MOS } = R5;
+const { steel: STL, gold: GLD, leather: LTH, crimson: CRM, crystal: CRY, water: WAT, forest: FOR, violet: VIO, earth: EAR, ash: ASH, navy: NAV, terracotta: TER, rose: ROS } = R5;
 type R = readonly number[];
 
 // ------------------------------------------------------------------------------------------ helpers
@@ -488,8 +488,6 @@ const TOPIC_ICONS: [string, () => Img][] = [
 const COLS = 7;
 const ROWS = Math.ceil(TOPIC_ICONS.length / COLS);
 
-void MOS;
-void ASH;
 
 export const ART: ArtModule = {
   sheets: [

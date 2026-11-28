@@ -5,7 +5,10 @@ import { Img, R5 } from './lib';
 import { PI, orb, type Moves } from './party_poses';
 import { FH, FW, legend, pg, ribbon, stamp, twinkle, type Facing, type PartyRig, type TrailP, type WeaponP } from './party_rig';
 
-export const LYRA_MATS = { hair: R5.auburn, skin: R5.skin, a: R5.ash, b: R5.rose, c: R5.earth, m: R5.crystal, u: R5.gold, d: R5.water, e: R5.forest };
+const A5 = R5.auburn;
+/** auburn shifted one step darker: the grids' 1-4 read as deep shadow, base, light, highlight */
+export const LYRA_HAIR = [A5[0], A5[0], A5[1], A5[2], A5[3]] as const;
+export const LYRA_MATS = { hair: LYRA_HAIR, skin: R5.skin, a: R5.ash, b: R5.rose, c: R5.earth, m: R5.crystal, u: R5.gold, d: R5.water, e: R5.forest };
 const K = legend(LYRA_MATS);
 const ASH = R5.ash, WAT = R5.water, EAR = R5.earth;
 
@@ -182,7 +185,7 @@ function trail(img: Img, f: Facing, x: number, y: number, t: TrailP) {
     const [px, py] = pts[i - 1];
     pts.push([px + Math.cos(ang) * segLen, py + Math.sin(ang) * segLen]);
   }
-  const A = R5.auburn;
+  const A = LYRA_HAIR;
   // braided: alternating light and dark crossings along the length
   ribbon(img, pts, (k) => (k > 0.86 ? 1.6 : 3 - k * 0.6), A, { end: 'point', stripe: (k) => (k > 0.86 ? 0 : Math.floor(k * 9) % 2 ? 0 : 0) });
   // crossings: a darker diagonal tick every two pixels

@@ -538,7 +538,6 @@ const NOTE = 'One animation per row (4 columns, 32×32). Side animations face ri
 
 export const ART: ArtModule = {
   sheets: [
-    charSheet('guard', 'Bram, the guard (shield and mace)', 'assets/characters/bram.png', bram, 'shield', `${NOTE} Attacks are a shield bash with an impact star; the shield stays on his left arm.`),
   ],
 };
 

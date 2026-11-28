@@ -2,12 +2,12 @@
 // dithered transparent edges, with rings, sparkles and shards. One `play` animation per sheet, drawn
 // procedurally frame by frame (sizes and frame counts are part of the asset contract).
 import type { ArtModule } from '../types';
-import { C, R5, Img, bayer, ellipse, line, poly, ring, rng, toRGBA, packSheet } from './lib';
-import { COOL, INK, WHITE, burst, crystal, glow, oval, puff, rim, thin, twinkle } from './fxui_kit';
+import { R5, Img, bayer, poly, ring, rng, toRGBA, packSheet } from './lib';
+import { COOL, WHITE, burst, crystal, glow, oval, puff, rim, twinkle } from './fxui_kit';
 
 const PI = Math.PI;
 const TAU = PI * 2;
-const { crystal: CRY, gold: GLD, terracotta: TER, water: WAT, forest: FOR, earth: EAR, crimson: CRM, dusk: DSK, violet: VIO } = R5;
+const { crystal: CRY, gold: GLD, terracotta: TER, water: WAT, forest: FOR, earth: EAR, dusk: DSK } = R5;
 
 // ------------------------------------------------------------------------------------------- slash
 /**
@@ -364,14 +364,6 @@ function fxSheet(id: string, title: string, fw: number, n: number, draw: (k: num
   };
 }
 
-// keep the unused-import checker quiet for helpers some effects may drop in later passes
-void ellipse;
-void line;
-void crystal;
-void INK;
-void CRM;
-void VIO;
-void C;
 
 export const ART: ArtModule = {
   sheets: [

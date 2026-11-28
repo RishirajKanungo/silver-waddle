@@ -98,15 +98,23 @@ function wallFacePx(x: number, y: number, seed = 0) {
   if (n > 0.95) return ST[3];
   return ST[2];
 }
-function wallFace(part: 'l' | 'm' | 'r', seed = 0) {
+function wallFace(part: 'l' | 'm' | 'r', seed = 0, kind: 'single' | 'top' | 'base' = 'single') {
   return tile((x, y) => {
-    // pilasters at the ends: a lit left column, a dark right column
+    // the upper piece of a 2-high wall has no plinth; the lower piece has no cornice
+    const yy = kind === 'top' && y >= 14 ? y - 5 : kind === 'base' && y < 4 ? y + 10 : y;
+    if (kind !== 'single') return wallEdge(part, x, yy, seed);
+    return wallEdge(part, x, y, seed);
+  });
+}
+/** pilasters at the ends of a wall run: a lit left column, a dark right column */
+function wallEdge(part: 'l' | 'm' | 'r', x: number, y: number, seed: number) {
+  {
     if (part === 'l' && x < 3 && y > 3 && y < 14) return x === 0 ? ST[0] : x === 1 ? ST[4] : ST[2];
     if (part === 'r' && x > 12 && y > 3 && y < 14) return x === 15 ? INK : x === 14 ? ST[1] : ST[2];
     if (part === 'l' && x === 0) return ST[0];
     if (part === 'r' && x === 15) return INK;
     return wallFacePx(x, y, seed);
-  });
+  }
 }
 function wallFaceVein() {
   const img = wallFace('m', 3);
@@ -146,10 +154,10 @@ function wallTopPx(x: number, y: number) {
   const mx = m16(x), my = m16(y);
   // capstones 8×8, staggered, in deep blue-grey
   const row = my >> 3, bx = m16(mx + (row % 2) * 4) % 8, by = my % 8;
-  if (bx === 7 || by === 7) return V[0];
-  if (bx === 0 || by === 0) return ST[1];
-  if (h2(mx, my, 3) < 0.08) return ST[1];
-  return ST[0];
+  if (bx === 7 || by === 7) return INK;
+  if ((bx === 0 || by === 0) && h2(mx >> 3, row, 5) < 0.5) return ST[0];
+  if (h2(mx, my, 3) < 0.05) return ST[0];
+  return V[0];
 }
 function wallTopBlock(): Img {
   const img = new Img(48, 48);
@@ -236,8 +244,8 @@ function doorImg(open: boolean) {
   hline(img, 3, 12, 15, INK);
   return img;
 }
-function torchImg(frame: number) {
-  const img = wallFace('m', 2);
+function torchImg(frame: number, kind: 'single' | 'top' = 'single') {
+  const img = wallFace('m', 2, kind);
   // warm light washes the stones round the flame
   for (let y = 0; y < 15; y++)
     for (let x = 0; x < 16; x++) {
@@ -485,9 +493,18 @@ function build() {
   put('brazier', 10, 2, brazier(0));
   put('brazier_f2', 10, 3, brazier(1));
   put('floor4', 9, 3, floorTile(3, 13));
+  // 2-high walls: an upper row (cornice) over a base row (plinth)
+  put('wall_face_top_l', 6, 4, wallFace('l', 4, 'top'));
+  put('wall_face_top', 7, 4, wallFace('m', 4, 'top'));
+  put('wall_face_top_r', 8, 4, wallFace('r', 4, 'top'));
+  put('wall_face_base_l', 9, 4, wallFace('l', 8, 'base'));
+  put('wall_face_base', 10, 4, wallFace('m', 8, 'base'));
+  put('wall_face_base_r', 11, 4, wallFace('r', 8, 'base'));
+  put('torch_top', 12, 4, torchImg(0, 'top'));
+  put('torch_top_f2', 13, 4, torchImg(1, 'top'));
   return S5;
 }
 
 export const dungeonSheet = once(build);
 export const DUNGEON_NOTES =
-  'Crystal ruins: carved flagstone floors (floor to floor4 mix freely; floor_shadow goes at the foot of a wall face), glowing crystal veins (floor_vein runs left-right, floor_vein_v top-bottom; both cross the tile edges at pixel 7) and a 2×2 rune seal. Walls: a 3×3 wall-top block with inner corners, and a face row (wall_face_l, wall_face, wall_face_r, plus vein, rune and cracked variants) under its front edge. A 3×3 pit, doors, spikes and pressure plates (two states each), a 2-frame torch on a wall face (torch, torch_f2: about 6 fps) and a 2-frame brazier. Pillars are 1×2 with their foot at the bottom; crystals, rubble and braziers have transparent backgrounds for a decor layer.';
+  'Crystal ruins: carved flagstone floors (floor to floor4 mix freely; floor_shadow goes at the foot of a wall face), glowing crystal veins (floor_vein runs left-right, floor_vein_v top-bottom; both cross the tile edges at pixel 7) and a 2×2 rune seal. Walls: a 3×3 wall-top block with inner corners, and a face row (wall_face_l, wall_face, wall_face_r, plus vein, rune and cracked variants) under its front edge; for a 2-high wall stack wall_face_top_* over wall_face_base_* (torch_top, torch_top_f2 fit the upper row). A 3×3 pit, doors, spikes and pressure plates (two states each), a 2-frame torch on a wall face (torch, torch_f2: about 6 fps) and a 2-frame brazier. Pillars are 1×2 with their foot at the bottom; crystals, rubble and braziers have transparent backgrounds for a decor layer.';

@@ -2,10 +2,10 @@
 // outline, 3-4 tones per material lit from the top-left, and a white glint on glass, metal and gems.
 // Weapons lie on the diagonal (grip bottom-left, tip top-right) like an FF inventory list.
 import type { ArtModule } from '../types';
-import { C, R5, Img, blit, grid, line, packSheet, poly, toRGBA, type Legend } from './lib';
+import { R5, Img, blit, grid, line, packSheet, poly, toRGBA, type Legend } from './lib';
 import { INK, WHITE, rim } from './fxui_kit';
 
-const { steel: STL, gold: GLD, leather: LTH, crimson: CRM, crystal: CRY, water: WAT, forest: FOR, terracotta: TER, violet: VIO, earth: EAR, ash: ASH, navy: NAV, rose: ROS } = R5;
+const { steel: STL, gold: GLD, leather: LTH, crimson: CRM, crystal: CRY, water: WAT, forest: FOR, terracotta: TER, violet: VIO, earth: EAR, ash: ASH, navy: NAV } = R5;
 
 /**
  * Icon grids: digits 0-4 are the primary ramp (0 darkest), A a b c d the secondary ramp (A darkest),
@@ -368,7 +368,7 @@ function gem(r: readonly number[], mark: (img: Img) => void) {
   img.set(5, 3, WHITE);
   img.set(7, 6, WHITE);
   mark(img);
-  return rim(img, r[0] === r[0] ? INK : INK);
+  return rim(img, INK);
 }
 
 const SLOT = () => {
@@ -486,8 +486,6 @@ export function iconsSheet() {
 }
 
 const ICON_NAMES = iconsSheet().names;
-void C;
-void ROS;
 
 export const ART: ArtModule = {
   sheets: [
